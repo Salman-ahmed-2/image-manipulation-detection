@@ -147,9 +147,10 @@ For **CNN-only CASIA manipulation training**, use
 It trains the project custom CNN on group-separated CASIA v2 splits and reserves CASIA v1
 for cross-dataset evaluation. This manipulation checkpoint is separate from the
 AI-generated-vs-real CNN used elsewhere in the app.
-Download the CASIA ZIP archives to your computer first, then upload `casia_v1.zip` and
-`casia_v2.zip` through Colab's Files sidebar. Dataset extraction uses temporary Colab
-storage; checkpoints and results are saved to Google Drive. Re-upload the ZIPs after a
+Download the CASIA archives to your computer first, then upload `casia1.zip` and
+`casia.2.cp` through Colab's Files sidebar. The latter must contain a ZIP archive even
+though its extension is `.cp`. Dataset extraction uses temporary Colab storage;
+checkpoints and results are saved to Google Drive. Re-upload the archives after a
 Colab runtime reset.
 
 ### Opening Notebooks in Colab
