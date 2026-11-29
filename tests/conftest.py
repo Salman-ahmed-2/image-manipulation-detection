@@ -65,6 +65,21 @@ def app(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Flask]:
             _TestHuggingFaceModel(),
         )
 
+        class _TestManipulationModel:
+            """Deterministic 224x224 test model stub."""
+
+            def predict(self, tensor, verbose: int = 0):  # noqa: ANN001, ANN202
+                import numpy as np
+
+                del verbose
+                batch_size = tensor.shape[0] if getattr(tensor, "ndim", 0) == 4 else 1
+                return np.full((batch_size, 1), 0.75, dtype=np.float32)
+
+        ModelLoader.register_model(
+            Config.MANIPULATION_MODEL_NAME,
+            _TestManipulationModel(),
+        )
+
     monkeypatch.setattr(ModelLoader, "load_all_models", register_test_models)
     ModelLoader.clear_cache()
     test_app = create_app(Config)
@@ -147,12 +162,13 @@ def mock_predictor(monkeypatch: pytest.MonkeyPatch) -> Mock:
     """
     predictor = Mock(
         return_value={
-            "raw_probability": 0.934,
+            "raw_probability": 0.99,
             "verdict_code": 1,
             "verdict_label": "AI-generated",
-            "confidence": 93.4,
-            "model_used": Config.CIFAKE_MODEL_NAME,
+            "confidence": 99.0,
+            "model_used": Config.HUGGINGFACE_MODEL_NAME,
         }
     )
     monkeypatch.setattr(Predictor, "predict", predictor)
+    monkeypatch.setattr(Predictor, "predict_image", predictor)
     return predictor

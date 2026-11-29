@@ -1,4 +1,4 @@
-"""Compile CIFAKE classification results into an in-memory PDF report."""
+"""Compile image-classification results into an in-memory PDF report."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ logger = get_logger(__name__)
 
 
 class ReportService:
-    """Generate downloadable CIFAKE classification summary reports."""
+    """Generate downloadable image-classification summary reports."""
 
     @staticmethod
     def generate_pdf_report(
@@ -51,29 +51,59 @@ class ReportService:
                 if raw_probability_value is not None
                 else None
             )
-            supported_verdicts = tuple(Config.CIFAKE_CLASS_LABELS.values())
+            confidence_value = results_data.get("confidence")
+            confidence = (
+                float(confidence_value)
+                if confidence_value is not None
+                else None
+            )
+            model_used = str(
+                results_data.get("model_used") or Config.HUGGINGFACE_MODEL_NAME
+            )
+            model_labels = Config.MODEL_CLASS_LABELS.get(
+                model_used,
+                Config.CIFAKE_CLASS_LABELS,
+            )
+            supported_verdicts = tuple(model_labels.values())
             if verdict not in supported_verdicts:
                 raise ValueError(f"Unsupported report verdict: {verdict}.")
             if raw_probability is not None and (
                 not isfinite(raw_probability) or not 0.0 <= raw_probability <= 1.0
             ):
                 raise ValueError("Model score must be a finite probability from 0 to 1.")
+            if confidence is not None and (
+                not isfinite(confidence) or not 0.0 <= confidence <= 100.0
+            ):
+                raise ValueError("Model confidence must be a finite percentage from 0 to 100.")
 
-            model_used = str(results_data.get("model_used") or "verified_c2pa")
             model_display_name = str(
                 results_data.get("model_display_name")
-                or Config.CIFAKE_MODEL_DISPLAY_NAMES.get(model_used, model_used)
+                or Config.MODEL_DISPLAY_NAMES.get(model_used, model_used)
             )
             preprocessing_description = str(
                 results_data.get("preprocessing_description")
-                or Config.CIFAKE_MODEL_PREPROCESSING.get(
+                or Config.MODEL_PREPROCESSING.get(
                     model_used, "Model-specific preprocessing"
                 )
             )
-            score_type = results_data.get("score_type") or Config.CIFAKE_MODEL_SCORE_TYPES.get(
+            score_type = results_data.get("score_type") or Config.MODEL_SCORE_TYPES.get(
                 model_used, "model"
             )
+            positive_label = Config.MODEL_POSITIVE_LABELS.get(
+                model_used,
+                Config.CIFAKE_CLASS_LABELS[1],
+            )
+            threshold = Config.MODEL_THRESHOLDS.get(
+                model_used,
+                Config.CLASSIFICATION_THRESHOLD,
+            )
             classification_source = str(results_data.get("classification_source", "model"))
+            task_name = str(
+                results_data.get(
+                    "task_name",
+                    Config.MODEL_TASK_NAMES.get(model_used, "Image classification"),
+                )
+            )
             metadata_assessment = results_data.get("metadata_assessment", {})
             metadata_clues = metadata_assessment.get("metadata_clues", [])
             if not isinstance(metadata_clues, list):
@@ -98,7 +128,7 @@ class ReportService:
             pdf.cell(
                 0,
                 8,
-                Config.CIFAKE_REPORT_TITLE,
+                Config.REPORT_TITLE,
                 new_x=XPos.LMARGIN,
                 new_y=YPos.NEXT,
             )
@@ -119,11 +149,11 @@ class ReportService:
             )
             pdf.ln(3)
 
-            is_real = verdict == Config.CIFAKE_CLASS_LABELS[0]
-            verdict_color = (35, 100, 55) if is_real else (150, 35, 35)
+            is_negative_class = verdict == model_labels[0]
+            verdict_color = (35, 100, 55) if is_negative_class else (150, 35, 35)
             pdf.set_fill_color(242, 245, 248)
             summary_y = pdf.get_y()
-            summary_height = 30 if raw_probability is None else 24
+            summary_height = 30 if raw_probability is None else 33
             pdf.rect(10, summary_y, page_width, summary_height, style="F")
             pdf.set_xy(14, summary_y + 3)
             pdf.set_text_color(*verdict_color)
@@ -141,16 +171,28 @@ class ReportService:
                 pdf.cell(
                     page_width - 8,
                     7,
-                    f"AI-generated score ({score_type}): {raw_probability:.4f}",
+                    f"{positive_label} score ({score_type}): {raw_probability:.4f}",
                 )
+                if confidence is not None:
+                    pdf.set_xy(14, summary_y + 17)
+                    pdf.cell(
+                        page_width - 8,
+                        7,
+                        f"Confidence in {verdict}: {confidence:.2f}%",
+                    )
             else:
+                decision_basis = (
+                    "Trusted C2PA AI-origin assertion"
+                    if classification_source == "verified_c2pa"
+                    else "AI-generation metadata signal"
+                )
                 pdf.cell(
                     page_width - 8,
                     7,
-                    "Decision basis: Trusted C2PA AI-origin assertion",
+                    f"Decision basis: {decision_basis}",
                 )
             pdf.set_text_color(0, 0, 0)
-            pdf.set_xy(10, summary_y + (34 if raw_probability is None else 28))
+            pdf.set_xy(10, summary_y + (34 if raw_probability is None else 37))
 
             pdf.set_font("Helvetica", "B", 10)
             pdf.cell(0, 7, "UPLOADED IMAGE", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
@@ -194,12 +236,13 @@ class ReportService:
                 f"Color channels: {original_channels}",
                 f"Input size: {input_size_mb:.2f} MB",
                 f"Model used: {model_display_name}",
+                f"Classification task: {task_name}",
                 f"Classification source: {classification_source}",
                 f"Preprocessing: {preprocessing_description}",
                 *(
                     (
                         f"Score type: {score_type}",
-                        f"Decision threshold: {Config.CLASSIFICATION_THRESHOLD}",
+                        f"Decision threshold: {threshold}",
                     )
                     if raw_probability is not None
                     else ()

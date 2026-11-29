@@ -87,7 +87,7 @@ def _error_response(
 
 @detection_bp.post("/analyze")
 def analyze() -> Any:
-    """Classify the uploaded image as Real photo or AI-generated.
+    """Run the selected image-classification task on an uploaded image.
 
     Returns:
         A rendered results page, JSON analysis response, or error response.
@@ -134,11 +134,18 @@ def analyze() -> Any:
             "verdict_code": result["verdict_code"],
             "model_score": result["raw_probability"],
             "raw_probability": result["raw_probability"],
+            "confidence": result["confidence"],
+            "confidence_percent": result["confidence"],
             "model_used": result["model_used"],
             "model_display_name": result["model_display_name"],
             "score_type": result["score_type"],
             "classification_source": result["classification_source"],
+            "task": result["task_name"],
+            "positive_class_label": result["positive_class_label"],
+            "classification_threshold": result["classification_threshold"],
         },
+        "task": result["task_name"],
+        "model_task": result["model_task"],
         "metadata_assessment": result["metadata_assessment"],
         "stage1_result": result.get("stage1_result"),
         "artifacts": {

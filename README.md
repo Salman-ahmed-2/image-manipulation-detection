@@ -1,4 +1,4 @@
-# CIFAKE Real-Photo vs. AI-Generated Image Classifier
+# Image Analysis: AI Origin and Manipulation Classifiers
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-2.x-000000?logo=flask&logoColor=white)
@@ -6,18 +6,18 @@
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Status](https://img.shields.io/badge/Status-Academic%20Project-blue)
 
-A Flask web application that classifies uploaded images as **Real photo** (`0`) or **AI-generated** (`1`) using either a Custom CNN trained on CIFAKE or a Hugging Face ViT classifier.
+A Flask web application with two separate image-classification tasks: an ArtiFact-fine-tuned ViT for **real vs. AI-generated**, and a CASIA-trained CNN for **authentic vs. manipulated** images.
 
-> **Limitation Notice:** The active GenImage v3 CNN scored **50.93%** and the active ViT checkpoint scored **55.03%** on 10,000 images from the held-out Midjourney generator. The ViT continuation did not improve validation accuracy, so its checkpoint was retained from v2. These scores are generator-specific and do not establish accuracy on other generators or arbitrary real-world images.
+> **Limitation Notice:** The two models solve different tasks and their accuracy values are not directly comparable. The CASIA CNN scored 62.5% on its held-out CASIA v2 test split; the ViT scored 74.35% at the app's 0.50 threshold on 10,000 held-out ArtiFact images (74.99% at the validation-selected 0.9844 threshold). Neither result establishes performance on arbitrary real-world images.
 
 ---
 
 ## Key Features
 
 - 📤 **Image Upload** — Drag-and-drop or file-picker upload for JPG/JPEG/PNG images (up to 16 MB)
-- 🔍 **GenImage v3 CNN** — Resizes images to 32×32 RGB (Pillow bilinear resampling, normalized to `[0, 1]`) and classifies them as `Real photo` or `AI-generated`
-- 🤗 **Hugging Face ViT** — Optional second classifier loaded locally from `artifacts/cifake/ai_vs_real_genimage_outputs_v3/huggingface_vit/` with its matching image processor.
-- 📊 **Model Score** — Displays the selected classifier's sigmoid or softmax score for the AI-generated class
+- 🤗 **ArtiFact ViT** — Classifies `Real photo` versus `AI-generated` using its matching local image processor and fine-tuned weights.
+- 🔎 **CASIA Custom CNN** — Classifies `Authentic` versus `Manipulated` from 224×224 RGB input scaled to `[0, 1]`.
+- 📊 **Task-specific Score** — Displays the selected model's score for its own positive class and threshold.
 - 📄 **PDF Summary Report** — Downloadable PDF summary including the prediction, score type, and model-specific limitation notice
 - ⚡ **Privacy-First** — No permanent storage of user images; temporary files are cleaned up per session
 - 🌐 **Responsive UI** — Bootstrap 5 frontend, works on desktop and mobile browsers
@@ -74,12 +74,18 @@ cp .env.example .env
 python run.py
 ```
 
-> **Note:** The app loads the GenImage v3 CNN and ViT files from
-> `artifacts/cifake/ai_vs_real_genimage_outputs_v3/`. The CNN scored 50.93% on a
-> 10,000-image Midjourney holdout; the ViT scored 55.03%, but its v3 continuation did
-> not improve validation and the v2 weights were retained. These results do not prove
-> performance across other generators. Both models use separate preprocessing, and
-> neither is a universal AI-image detector.
+> **Model files:** The app expects the extracted ViT directory at
+> `artifacts/cifake/ai_vs_real_artifact_v6/huggingface_vit/` and the CASIA checkpoint at
+> `artifacts/manipulation/casia_cnn/casia_manipulation_cnn_best.keras`. Keep the original ZIP
+> archives; model files are local artifacts and are not committed.
+
+### Install the supplied model archives
+
+Extract the `huggingface_vit/` directory from `ai_vs_real_vit_artifact_v6.zip` into
+`artifacts/cifake/ai_vs_real_artifact_v6/`. Extract
+`casia_manipulation_cnn_best.keras` from `casia_manipulation_cnn_package.zip` into
+`artifacts/manipulation/casia_cnn/`. The upload page then offers the matching ViT and
+CASIA CNN as separate classifier choices.
 
 The application will be available at **http://127.0.0.1:5000** by default.
 
@@ -129,8 +135,8 @@ unseen generators or real-world images.
 
 ## Legacy CASIA MobileNetV2 Training Notes
 
-> These older notebooks train a CASIA tampering detector and do not train either
-> Real-photo-vs-AI model currently available in the app.
+> These older notebooks train a legacy CASIA MobileNetV2 tampering detector; the active
+> CASIA CNN uses the separate workflow below.
 
 Training MobileNetV2 on the full CASIA dataset requires a GPU and several hours of compute time. The recommended approach is to use **Google Colab's free or Pro GPU runtime** via three purpose-built notebooks. No local GPU is needed.
 
@@ -146,7 +152,7 @@ For **CNN-only CASIA manipulation training**, use
 [`notebooks/colab/08_casia_cnn_manipulation_training.ipynb`](./notebooks/colab/08_casia_cnn_manipulation_training.ipynb).
 It trains the project custom CNN on group-separated CASIA v2 splits and reserves CASIA v1
 for cross-dataset evaluation. This manipulation checkpoint is separate from the
-AI-generated-vs-real CNN used elsewhere in the app.
+AI-generated-vs-real ViT used elsewhere in the app.
 Download the CASIA archives to your computer first, then upload `casia1.zip` and
 `casia.2.cp` through Colab's Files sidebar. The latter must contain a ZIP archive even
 though its extension is `.cp`. Dataset extraction uses temporary Colab storage;
@@ -352,8 +358,8 @@ python run.py
 # Visit http://127.0.0.1:5000
 ```
 
-The current app does not use this legacy MobileNetV2 model. It uses the CIFAKE CNN
-or the selectable Hugging Face ViT described above.
+The current app does not use this legacy MobileNetV2 model. It offers the ArtiFact ViT
+for AI-generated-vs-real classification and the CASIA CNN for manipulation detection.
 
 ---
 

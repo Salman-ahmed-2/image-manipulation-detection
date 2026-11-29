@@ -69,7 +69,7 @@ class ModelLoader:
 
     @classmethod
     def load_all_models(cls) -> None:
-        """Load the CIFAKE CNN and optional Hugging Face model at startup.
+        """Load the configured CNNs and Hugging Face model at startup.
 
         A failure loading either model is recorded independently so it does not
         prevent the other configured model from being used.
@@ -112,6 +112,49 @@ class ModelLoader:
                     cls._load_errors[name] = message
 
         cls._load_huggingface_model()
+        cls._load_manipulation_model()
+
+    @classmethod
+    def _load_manipulation_model(cls) -> None:
+        """Load and warm up the CASIA authentic-vs-manipulated CNN."""
+        name = Config.MANIPULATION_MODEL_NAME
+        path_obj = Path(Config.MODEL_PATH_MANIPULATION_CNN)
+        cls._registry.pop(name, None)
+        cls._load_errors.pop(name, None)
+
+        if not path_obj.is_file():
+            message = (
+                f"CASIA manipulation CNN model file not found at '{path_obj}'. "
+                "Extract casia_manipulation_cnn_best.keras from the supplied model archive."
+            )
+            logger.error(message)
+            cls._load_errors[name] = message
+            return
+
+        try:
+            import tensorflow as tf  # type: ignore
+        except ImportError as exc:
+            message = f"TensorFlow is unavailable; cannot load model '{name}': {exc}"
+            logger.error(message)
+            cls._load_errors[name] = message
+            return
+
+        try:
+            logger.info("Loading '%s' weights from %s...", name, path_obj)
+            model = tf.keras.models.load_model(str(path_obj))
+            warmup_input = tf.zeros(
+                (1, *Config.MANIPULATION_INPUT_SHAPE),
+                dtype=tf.float32,
+            )
+            _ = model(warmup_input, training=False)
+            cls._registry[name] = model
+            logger.info("Model '%s' successfully loaded and warmed up.", name)
+        except Exception as exc:  # noqa: BLE001
+            message = (
+                f"Failed to load CASIA manipulation CNN model from '{path_obj}': {exc}"
+            )
+            logger.error(message)
+            cls._load_errors[name] = message
 
     @classmethod
     def _load_huggingface_model(cls) -> None:

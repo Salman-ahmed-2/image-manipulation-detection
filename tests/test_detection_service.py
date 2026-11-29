@@ -42,6 +42,14 @@ class StubPredictor:
             Prediction fields consumed by ``DetectionService``.
         """
         self.tensor = tensor
+        if self.model_name == Config.MANIPULATION_MODEL_NAME:
+            return {
+                "raw_probability": 0.81,
+                "verdict_code": 1,
+                "verdict_label": "Manipulated",
+                "confidence": 81.0,
+                "model_used": self.model_name,
+            }
         return {
             "raw_probability": 0.942,
             "verdict_code": 1,
@@ -54,10 +62,10 @@ class StubPredictor:
         """Record a source image and return a stable Hugging Face model result."""
         self.image = image
         return {
-            "raw_probability": 0.81,
+            "raw_probability": 0.99,
             "verdict_code": 1,
             "verdict_label": "AI-generated",
-            "confidence": 81.0,
+            "confidence": 99.0,
             "model_used": self.model_name,
         }
 
@@ -112,10 +120,14 @@ def test_analyze_image_returns_prediction_paths_and_limitation_notice(
         return predictor
 
     monkeypatch.setattr(detection_service, "Predictor", create_predictor)
-    service = DetectionService()
+    service = DetectionService(model_name=Config.CIFAKE_MODEL_NAME)
     upload = _upload()
 
-    result = service.analyze_image(upload, "session-123")
+    result = service.analyze_image(
+        upload,
+        "session-123",
+        model_choice=Config.CIFAKE_MODEL_NAME,
+    )
 
     original_path = Path(result["original_image_path"])
     assert original_path.parent == tmp_path / "session-123"
@@ -147,7 +159,7 @@ def test_analyze_image_returns_prediction_paths_and_limitation_notice(
 def test_analyze_image_rejects_unsupported_model_choice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reject CASIA/MobileNet model names when only CIFAKE Custom CNN is enabled."""
+    """Reject model identifiers that are not configured for the application."""
     monkeypatch.setattr(Config, "UPLOAD_FOLDER", tmp_path)
     service = DetectionService()
 
@@ -179,14 +191,54 @@ def test_analyze_image_uses_huggingface_processor_path(
     assert predictors[0].image is not None
     assert predictors[0].image.mode == "RGB"
     assert predictors[0].image.size == (18, 12)
-    assert result["raw_probability"] == 0.81
-    assert result["model_display_name"] == Config.CIFAKE_MODEL_DISPLAY_NAMES[
+    assert result["raw_probability"] == 0.99
+    assert result["model_display_name"] == Config.MODEL_DISPLAY_NAMES[
         Config.HUGGINGFACE_MODEL_NAME
     ]
-    assert result["preprocessing_description"] == Config.CIFAKE_MODEL_PREPROCESSING[
+    assert result["preprocessing_description"] == Config.MODEL_PREPROCESSING[
         Config.HUGGINGFACE_MODEL_NAME
     ]
     assert result["disclaimer"] == Config.HUGGINGFACE_LIMITATION_NOTICE
+
+
+def test_manipulation_model_uses_224_input_and_ignores_ai_provenance(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Run the CASIA task without allowing AI provenance to short-circuit it."""
+    monkeypatch.setattr(Config, "UPLOAD_FOLDER", tmp_path)
+    predictors: list[StubPredictor] = []
+
+    def create_predictor(model_name: str) -> StubPredictor:
+        predictor = StubPredictor(model_name)
+        predictors.append(predictor)
+        return predictor
+
+    monkeypatch.setattr(detection_service, "Predictor", create_predictor)
+    monkeypatch.setattr(
+        detection_service,
+        "inspect_image_metadata",
+        lambda path: MetadataAssessment("Trusted", True, ()),
+    )
+
+    result = DetectionService(model_name=Config.MANIPULATION_MODEL_NAME).analyze_image(
+        _upload(),
+        "session-casia",
+        model_choice=Config.MANIPULATION_MODEL_NAME,
+    )
+
+    assert result["verdict_label"] == "Manipulated"
+    assert result["classification_source"] == "model"
+    assert result["raw_probability"] == 0.81
+    assert result["model_task"] == "manipulation"
+    assert result["positive_class_label"] == "Manipulated"
+    assert result["classification_threshold"] == Config.MANIPULATION_CLASSIFICATION_THRESHOLD
+    assert result["disclaimer"] == Config.MANIPULATION_LIMITATION_NOTICE
+    assert len(predictors) == 1
+    assert predictors[0].tensor is not None
+    assert predictors[0].tensor.shape == (1, *Config.MANIPULATION_INPUT_SHAPE)
+    assert predictors[0].tensor.min() >= 0.0
+    assert predictors[0].tensor.max() <= 1.0
 
 
 def test_trusted_c2pa_ai_claim_skips_model_inference(
@@ -242,7 +294,11 @@ def test_untrusted_c2pa_claim_still_runs_model(
         ),
     )
 
-    result = DetectionService().analyze_image(_upload(), "session-untrusted-c2pa")
+    result = DetectionService(model_name=Config.CIFAKE_MODEL_NAME).analyze_image(
+        _upload(),
+        "session-untrusted-c2pa",
+        model_choice=Config.CIFAKE_MODEL_NAME,
+    )
 
     assert result["classification_source"] == "model"
     assert result["raw_probability"] == 0.942
@@ -288,10 +344,14 @@ def test_analyze_image_surfaces_model_inference_failure(
     predictor = Mock()
     predictor.predict.side_effect = ModelInferenceError("Inference unavailable.")
     monkeypatch.setattr(detection_service, "Predictor", Mock(return_value=predictor))
-    service = DetectionService()
+    service = DetectionService(model_name=Config.CIFAKE_MODEL_NAME)
 
     with pytest.raises(ModelInferenceError, match="Inference unavailable"):
-        service.analyze_image(_upload(), "session-123")
+        service.analyze_image(
+            _upload(),
+            "session-123",
+            model_choice=Config.CIFAKE_MODEL_NAME,
+        )
 
 
 def test_stage1_strong_metadata_shortcircuits_model_inference(

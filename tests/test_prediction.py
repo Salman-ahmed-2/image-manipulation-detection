@@ -61,9 +61,13 @@ def test_model_loader_reports_missing_cifake_file_without_fallback(caplog, monke
     """Test model loader records an explicit error and never registers a fallback."""
     missing_path = Path("/nonexistent/cifake_custom_cnn.keras")
     huggingface_load_calls = []
+    manipulation_load_calls = []
 
     def record_huggingface_load(cls):
         huggingface_load_calls.append(cls)
+
+    def record_manipulation_load(cls):
+        manipulation_load_calls.append(cls)
 
     monkeypatch.setattr(Config, "MODEL_PATH_CIFAKE_CNN", missing_path)
     monkeypatch.setattr(
@@ -71,10 +75,16 @@ def test_model_loader_reports_missing_cifake_file_without_fallback(caplog, monke
         "_load_huggingface_model",
         classmethod(record_huggingface_load),
     )
+    monkeypatch.setattr(
+        ModelLoader,
+        "_load_manipulation_model",
+        classmethod(record_manipulation_load),
+    )
     with caplog.at_level(logging.ERROR):
         ModelLoader.load_all_models()
 
     assert huggingface_load_calls == [ModelLoader]
+    assert manipulation_load_calls == [ModelLoader]
     assert ModelLoader.get_model(Config.CIFAKE_MODEL_NAME) is None
     assert ModelLoader.get_model("mobilenet") is None
     assert ModelLoader.is_fallback(Config.CIFAKE_MODEL_NAME) is False
@@ -236,10 +246,43 @@ def test_cifake_rejects_non_32x32_tensor():
 
 
 @pytest.mark.parametrize(
+    "probability,expected_code,expected_label",
+    [
+        (0.51, 1, "Manipulated"),
+        (0.50, 0, "Authentic"),
+    ],
+)
+def test_manipulation_model_uses_casia_labels_and_224_input(
+    probability: float,
+    expected_code: int,
+    expected_label: str,
+) -> None:
+    """Apply the CASIA task's class mapping, shape, and selected threshold."""
+    predictor = Predictor(
+        model_name=Config.MANIPULATION_MODEL_NAME,
+        model=DummyModel(probability=probability),
+    )
+
+    result = predictor.predict(
+        np.zeros((1, *Config.MANIPULATION_INPUT_SHAPE), dtype=np.float32)
+    )
+
+    assert result["verdict_code"] == expected_code
+    assert result["verdict_label"] == expected_label
+    assert result["raw_probability"] == pytest.approx(probability)
+    assert result["model_used"] == Config.MANIPULATION_MODEL_NAME
+
+
+
+@pytest.mark.parametrize(
     "prob,expected_code,expected_label",
     [
-        (0.85, 1, "AI-generated"),
+        (0.99, 1, "AI-generated"),
+        (0.8358, 1, "AI-generated"),
+        (0.50, 1, "AI-generated"),
         (0.49, 0, "Real photo"),
+        (0.00, 0, "Real photo"),
+        (1.00, 1, "AI-generated"),
     ],
 )
 def test_huggingface_prediction_uses_ai_class_score(
@@ -247,7 +290,7 @@ def test_huggingface_prediction_uses_ai_class_score(
     expected_code: int,
     expected_label: str,
 ) -> None:
-    """Map the Hugging Face FAKE score into the app's shared class labels."""
+    """Apply the app's 0.50 ViT threshold and AI-vs-real labels."""
     model = DummyImageModel(probability=prob)
     predictor = Predictor(model_name=Config.HUGGINGFACE_MODEL_NAME, model=model)
     image = Image.new("RGB", (640, 480), color="blue")

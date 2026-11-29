@@ -214,7 +214,7 @@ class Config:
     MOBILENET_FINE_TUNE_EPOCHS: int = 25
     MOBILENET_EARLY_STOPPING_PATIENCE: int = 5
 
-    ACTIVE_MODEL: str = os.getenv("ACTIVE_MODEL", "cifake_cnn").lower()
+    ACTIVE_MODEL: str = os.getenv("ACTIVE_MODEL", "huggingface_vit").lower()
     MODEL_PATH_CNN: Path = MODEL_DIR / "cnn_model.keras"
     MODEL_PATH_MOBILENET: Path = MODEL_DIR / "mobilenet_model.keras"
     # Preferred export filename from Colab training (takes precedence over MODEL_PATH_MOBILENET)
@@ -232,7 +232,7 @@ class Config:
     HUGGINGFACE_MODEL_ID: str = "dima806/ai_vs_real_image_detection"
     HUGGINGFACE_MODEL_REVISION: str = "5d647683672ffd0080441f4e8b4345934c44cc61"
     HUGGINGFACE_FINETUNED_MODEL_DIR: Path = (
-        ARTIFACTS_DIR / "cifake" / "ai_vs_real_genimage_outputs_v3" / "huggingface_vit"
+        ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v6" / "huggingface_vit"
     )
     CIFAKE_SUPPORTED_MODELS: tuple[str, ...] = (
         CIFAKE_MODEL_NAME,
@@ -257,15 +257,77 @@ class Config:
     CIFAKE_NORMALIZATION_MODE: str = "standard"
     HUGGINGFACE_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
     HUGGINGFACE_TARGET_SIZE: Tuple[int, int] = (224, 224)
+    HUGGINGFACE_CLASSIFICATION_THRESHOLD: float = 0.5
     HUGGINGFACE_LIMITATION_NOTICE: str = (
-        "This ViT checkpoint was retained from the previous fine-tuning run because the "
-        "GenImage continuation did not improve validation accuracy. It scored 55.03% on "
-        "10,000 images from the held-out Midjourney generator. This is one generator-specific "
-        "result, not a universal real-world accuracy estimate."
+        "With the app's 0.50 decision threshold, this ViT scored 74.35% accuracy on "
+        "10,000 held-out ArtiFact images from six source groups. The validation-selected "
+        "0.9844 threshold scored 74.99% on that test split. These dataset-specific results "
+        "do not establish performance on arbitrary images or unseen sources."
     )
     CIFAKE_CLASS_LABELS: dict[int, str] = {
         0: "Real photo",
         1: "AI-generated",
+    }
+    CLASSIFICATION_THRESHOLD: float = 0.5
+    MANIPULATION_MODEL_NAME: str = "casia_cnn"
+    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn"
+    MODEL_PATH_MANIPULATION_CNN: Path = (
+        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_best.keras"
+    )
+    MANIPULATION_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
+    MANIPULATION_TARGET_SIZE: Tuple[int, int] = (224, 224)
+    MANIPULATION_NORMALIZATION_MODE: str = "standard"
+    MANIPULATION_CLASSIFICATION_THRESHOLD: float = 0.5031457543373108
+    MANIPULATION_CLASS_LABELS: dict[int, str] = {
+        0: "Authentic",
+        1: "Manipulated",
+    }
+    MANIPULATION_LIMITATION_NOTICE: str = (
+        "This CNN was trained and evaluated on CASIA image-manipulation datasets. "
+        "It achieved 62.5% accuracy on the held-out CASIA v2 test split; performance "
+        "on other datasets and arbitrary real-world images is unknown. Its output is "
+        "an investigative aid, not definitive proof of manipulation."
+    )
+    SUPPORTED_MODELS: tuple[str, ...] = CIFAKE_SUPPORTED_MODELS + (
+        MANIPULATION_MODEL_NAME,
+    )
+    APP_SUPPORTED_MODELS: tuple[str, ...] = (
+        HUGGINGFACE_MODEL_NAME,
+        MANIPULATION_MODEL_NAME,
+    )
+    MODEL_CLASS_LABELS: dict[str, dict[int, str]] = {
+        CIFAKE_MODEL_NAME: CIFAKE_CLASS_LABELS,
+        HUGGINGFACE_MODEL_NAME: CIFAKE_CLASS_LABELS,
+        MANIPULATION_MODEL_NAME: MANIPULATION_CLASS_LABELS,
+    }
+    MODEL_DISPLAY_NAMES: dict[str, str] = {
+        **CIFAKE_MODEL_DISPLAY_NAMES,
+        MANIPULATION_MODEL_NAME: "CASIA Custom CNN",
+    }
+    MODEL_PREPROCESSING: dict[str, str] = {
+        **CIFAKE_MODEL_PREPROCESSING,
+        MANIPULATION_MODEL_NAME: (
+            "224x224 RGB, bilinear resize, pixel values scaled to [0, 1]"
+        ),
+    }
+    MODEL_SCORE_TYPES: dict[str, str] = {
+        **CIFAKE_MODEL_SCORE_TYPES,
+        MANIPULATION_MODEL_NAME: "sigmoid",
+    }
+    MODEL_TASK_NAMES: dict[str, str] = {
+        CIFAKE_MODEL_NAME: "AI-generated vs. real",
+        HUGGINGFACE_MODEL_NAME: "AI-generated vs. real",
+        MANIPULATION_MODEL_NAME: "Authentic vs. manipulated",
+    }
+    MODEL_POSITIVE_LABELS: dict[str, str] = {
+        CIFAKE_MODEL_NAME: CIFAKE_CLASS_LABELS[1],
+        HUGGINGFACE_MODEL_NAME: CIFAKE_CLASS_LABELS[1],
+        MANIPULATION_MODEL_NAME: MANIPULATION_CLASS_LABELS[1],
+    }
+    MODEL_THRESHOLDS: dict[str, float] = {
+        CIFAKE_MODEL_NAME: CLASSIFICATION_THRESHOLD,
+        HUGGINGFACE_MODEL_NAME: HUGGINGFACE_CLASSIFICATION_THRESHOLD,
+        MANIPULATION_MODEL_NAME: MANIPULATION_CLASSIFICATION_THRESHOLD,
     }
     CIFAKE_LIMITATION_NOTICE: str = (
         "Limitation notice: This CNN was further fine-tuned on GenImage and scored "
@@ -284,6 +346,7 @@ class Config:
         "signal but not cryptographic proof."
     )
     CIFAKE_REPORT_TITLE: str = "CIFAKE AI-GENERATED VS. REAL IMAGE CLASSIFIER"
+    REPORT_TITLE: str = "IMAGE CLASSIFICATION REPORT"
     CIFAKE_REPORT_SUBTITLE: str = "Automated Classification Summary Report"
 
     # Class definitions (retained for CASIA dataset/training scripts)
@@ -291,7 +354,6 @@ class Config:
         0: "Authentic",
         1: "Potentially Manipulated",
     }
-    CLASSIFICATION_THRESHOLD: float = 0.5
 
     # -------------------------------------------------------------------------
     # Image Forensics & Error Level Analysis (ELA)

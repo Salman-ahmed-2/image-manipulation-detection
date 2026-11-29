@@ -26,10 +26,10 @@ logger = get_logger(__name__)
 
 
 class DetectionService:
-    """Coordinate secure image ingestion and CIFAKE real-vs-AI classification."""
+    """Coordinate secure image ingestion and task-specific image classification."""
 
     def __init__(self, model_name: Optional[str] = None) -> None:
-        """Initialize the service with the configured CIFAKE predictor.
+        """Initialize the service with the configured default predictor.
 
         Args:
             model_name: Model identifier to use by default. Defaults to
@@ -44,14 +44,13 @@ class DetectionService:
         session_id: str,
         model_choice: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Classify an uploaded image as Real photo or AI-generated.
+        """Classify an uploaded image using the selected task-specific model.
 
         Flow:
         1. Validate and save the upload securely.
-        2. Run Stage 1 (metadata / provenance filter, < 100 ms).
-        3. If Stage 1 short-circuits (``route_to_stage2 = False``), return
-           immediately with the metadata verdict.
-        4. Otherwise run Stage 2 (ML classifier) and merge Stage 1 evidence.
+        2. Inspect metadata and provenance.
+        3. Allow Stage 1 to short-circuit only AI-vs-real models.
+        4. Run the selected model with its task-specific preprocessing and labels.
 
         Args:
             file_storage: Uploaded image payload, such as Werkzeug ``FileStorage``.
@@ -69,8 +68,9 @@ class DetectionService:
         """
         started_at = perf_counter()
         selected_model = (model_choice or self.model_name).lower()
-        if selected_model not in Config.CIFAKE_SUPPORTED_MODELS:
+        if selected_model not in Config.SUPPORTED_MODELS:
             raise ValidationError(f"Unsupported model choice: {selected_model}.")
+        is_ai_detection = selected_model in Config.CIFAKE_SUPPORTED_MODELS
 
         original_filename = getattr(file_storage, "filename", None)
         try:
@@ -83,7 +83,7 @@ class DetectionService:
             metadata = inspect_image_metadata(original_path)
 
             # Short-circuit: trusted C2PA AI-origin or strong metadata signal
-            if metadata.has_trusted_ai_claim:
+            if is_ai_detection and metadata.has_trusted_ai_claim:
                 # Verified C2PA provenance — skip ML entirely
                 prediction = {
                     "raw_probability": None,
@@ -93,7 +93,11 @@ class DetectionService:
                     "model_used": None,
                 }
                 classification_source = "verified_c2pa"
-            elif not stage1.route_to_stage2 and stage1.status == "ai_detected":
+            elif (
+                is_ai_detection
+                and not stage1.route_to_stage2
+                and stage1.status == "ai_detected"
+            ):
                 # Strong metadata signal (e.g. generation chunks), no ML needed
                 prediction = {
                     "raw_probability": None,
@@ -113,10 +117,19 @@ class DetectionService:
                 if selected_model == Config.HUGGINGFACE_MODEL_NAME:
                     prediction = predictor.predict_image(image)
                 else:
+                    is_manipulation = selected_model == Config.MANIPULATION_MODEL_NAME
                     tensor = prepare_tensor(
                         image,
-                        target_size=Config.CIFAKE_TARGET_SIZE,
-                        mode=Config.CIFAKE_NORMALIZATION_MODE,
+                        target_size=(
+                            Config.MANIPULATION_TARGET_SIZE
+                            if is_manipulation
+                            else Config.CIFAKE_TARGET_SIZE
+                        ),
+                        mode=(
+                            Config.MANIPULATION_NORMALIZATION_MODE
+                            if is_manipulation
+                            else Config.CIFAKE_NORMALIZATION_MODE
+                        ),
                         resample=Image.Resampling.BILINEAR,
                     )
                     prediction = predictor.predict(tensor)
@@ -129,7 +142,7 @@ class DetectionService:
             logger.error("Image analysis I/O failed for session %s: %s", session_id, error)
             raise
 
-        provenance_verified = metadata.has_trusted_ai_claim
+        provenance_verified = classification_source == "verified_c2pa"
         metadata_shortcircuit = classification_source == "metadata"
 
         if provenance_verified:
@@ -138,6 +151,8 @@ class DetectionService:
             disclaimer = Config.STAGE1_METADATA_NOTICE
         elif selected_model == Config.HUGGINGFACE_MODEL_NAME:
             disclaimer = Config.HUGGINGFACE_LIMITATION_NOTICE
+        elif selected_model == Config.MANIPULATION_MODEL_NAME:
+            disclaimer = Config.MANIPULATION_LIMITATION_NOTICE
         else:
             disclaimer = Config.CIFAKE_LIMITATION_NOTICE
 
@@ -153,8 +168,8 @@ class DetectionService:
                 "AI signature found in file metadata; ML inference skipped"
             )
         else:
-            display_name = Config.CIFAKE_MODEL_DISPLAY_NAMES[selected_model]
-            preprocessing_desc = Config.CIFAKE_MODEL_PREPROCESSING[selected_model]
+            display_name = Config.MODEL_DISPLAY_NAMES[selected_model]
+            preprocessing_desc = Config.MODEL_PREPROCESSING[selected_model]
 
         return {
             "session_id": session_id,
@@ -165,10 +180,18 @@ class DetectionService:
             "model_used": prediction["model_used"],
             "model_display_name": display_name,
             "preprocessing_description": preprocessing_desc,
+            "model_task": (
+                "manipulation"
+                if selected_model == Config.MANIPULATION_MODEL_NAME
+                else "ai_vs_real"
+            ),
+            "task_name": Config.MODEL_TASK_NAMES[selected_model],
+            "positive_class_label": Config.MODEL_POSITIVE_LABELS[selected_model],
+            "classification_threshold": Config.MODEL_THRESHOLDS[selected_model],
             "score_type": (
                 None
                 if provenance_verified or metadata_shortcircuit
-                else Config.CIFAKE_MODEL_SCORE_TYPES[selected_model]
+                else Config.MODEL_SCORE_TYPES[selected_model]
             ),
             "classification_source": classification_source,
             "metadata_assessment": {

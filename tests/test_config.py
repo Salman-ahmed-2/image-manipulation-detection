@@ -24,6 +24,9 @@ def test_config_exports_expected_runtime_defaults() -> None:
     assert Config.CIFAKE_TARGET_SIZE == (32, 32)
     assert Config.HUGGINGFACE_INPUT_SHAPE == (224, 224, 3)
     assert Config.HUGGINGFACE_TARGET_SIZE == (224, 224)
+    assert Config.HUGGINGFACE_CLASSIFICATION_THRESHOLD == pytest.approx(
+        0.5
+    )
     assert Config.CIFAKE_SUPPORTED_MODELS == (
         Config.CIFAKE_MODEL_NAME,
         Config.HUGGINGFACE_MODEL_NAME,
@@ -35,7 +38,7 @@ def test_config_exports_expected_runtime_defaults() -> None:
     assert Config.HUGGINGFACE_FINETUNED_MODEL_DIR == (
         Config.ARTIFACTS_DIR
         / "cifake"
-        / "ai_vs_real_genimage_outputs_v3"
+        / "ai_vs_real_artifact_v6"
         / "huggingface_vit"
     )
     assert Config.CIFAKE_CLASS_LABELS == {0: "Real photo", 1: "AI-generated"}
@@ -46,9 +49,26 @@ def test_config_exports_expected_runtime_defaults() -> None:
         / "cnn"
         / "cifake_custom_cnn_ai_vs_real_genimage_v3.keras"
     )
+    assert Config.MANIPULATION_MODEL_NAME == "casia_cnn"
+    assert Config.MANIPULATION_INPUT_SHAPE == (224, 224, 3)
+    assert Config.MANIPULATION_TARGET_SIZE == (224, 224)
+    assert Config.MODEL_PATH_MANIPULATION_CNN == (
+        Config.ARTIFACTS_DIR
+        / "manipulation"
+        / "casia_cnn"
+        / "casia_manipulation_cnn_best.keras"
+    )
+    assert Config.MANIPULATION_CLASS_LABELS == {0: "Authentic", 1: "Manipulated"}
+    assert Config.MANIPULATION_CLASSIFICATION_THRESHOLD == pytest.approx(
+        0.5031457543373108
+    )
+    assert Config.APP_SUPPORTED_MODELS == (
+        Config.HUGGINGFACE_MODEL_NAME,
+        Config.MANIPULATION_MODEL_NAME,
+    )
     assert Config.BATCH_SIZE == 32
     assert Config.DEFAULT_EPOCHS == 50
-    assert Config.ACTIVE_MODEL == "cifake_cnn"
+    assert Config.ACTIVE_MODEL == "huggingface_vit"
     assert Config.ELA_QUALITY == 90
     assert Config.ELA_ENHANCEMENT_FACTOR == 10.0
     assert Config.ELA_DISCLAIMER == (

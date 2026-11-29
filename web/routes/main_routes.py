@@ -46,7 +46,7 @@ def health() -> Any:
     Returns:
         A JSON response describing the application runtime state.
     """
-    model_names = Config.CIFAKE_SUPPORTED_MODELS
+    model_names = Config.APP_SUPPORTED_MODELS
     models_loaded = {
         name: ModelLoader.get_model(name) is not None for name in model_names
     }
@@ -60,7 +60,7 @@ def health() -> Any:
     payload: dict[str, Any] = {
         "status": "healthy" if all_loaded else "degraded",
         "models_loaded": models_loaded,
-        "active_model": Config.CIFAKE_MODEL_NAME,
+        "active_model": Config.ACTIVE_MODEL,
         "uptime_seconds": max(0, int(monotonic() - started_at)),
     }
     if load_errors:

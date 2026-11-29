@@ -157,6 +157,8 @@ artifacts/datasets/*.zip
 /artifacts/cifake/ai_vs_real_finetuning_outputs/huggingface_vit/model.safetensors
 /artifacts/cifake/ai_vs_real_finetuning_outputs_v2/
 /artifacts/cifake/ai_vs_real_genimage_outputs_v3/
+/artifacts/cifake/ai_vs_real_artifact_v6/huggingface_vit/
+/artifacts/manipulation/casia_cnn/
 
 
 # ------------------------------------------------------------

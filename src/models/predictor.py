@@ -43,14 +43,22 @@ class Predictor:
             return Config.HUGGINGFACE_INPUT_SHAPE
         if self.model_name == Config.CIFAKE_MODEL_NAME:
             return Config.CIFAKE_INPUT_SHAPE
+        if self.model_name == Config.MANIPULATION_MODEL_NAME:
+            return Config.MANIPULATION_INPUT_SHAPE
         return Config.INPUT_SHAPE
 
     @property
     def _class_labels(self) -> dict[int, str]:
         """Return class label mapping for the configured model."""
-        if self.model_name in Config.CIFAKE_SUPPORTED_MODELS:
-            return Config.CIFAKE_CLASS_LABELS
-        return Config.CLASS_LABELS
+        return Config.MODEL_CLASS_LABELS.get(self.model_name, Config.CLASS_LABELS)
+
+    @property
+    def _classification_threshold(self) -> float:
+        """Return the threshold selected for this model's positive class."""
+        return Config.MODEL_THRESHOLDS.get(
+            self.model_name,
+            Config.CLASSIFICATION_THRESHOLD,
+        )
 
     @property
     def model(self) -> Any:
@@ -99,11 +107,12 @@ class Predictor:
 
         Returns:
             dict with keys:
-                'raw_probability': float (0.0 to 1.0, sigmoid score for AI-generated)
-                'verdict_code': int (0 for Real photo, 1 for AI-generated)
-                'verdict_label': str ("Real photo" or "AI-generated")
-                'confidence': float (class score percentage 50.0 to 100.0)
-                'model_used': str
+                'raw_probability': float, score for the model's positive class
+                'verdict_code': int, selected class index
+                'verdict_label': str, selected class label
+                'confidence': float, selected-class model score as a percentage;
+                    this is not calibrated certainty
+                'model_used': str, model identifier
 
         Raises:
             ValueError: If input tensor has invalid dimensions or type.
@@ -218,7 +227,7 @@ class Predictor:
         prob = max(0.0, min(1.0, raw_probability))
         labels = self._class_labels
 
-        if prob >= Config.CLASSIFICATION_THRESHOLD:
+        if prob >= self._classification_threshold:
             verdict_code = 1
             verdict_label = labels.get(1, "AI-generated")
             confidence = round(float(prob) * 100.0, 2)
