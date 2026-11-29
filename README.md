@@ -142,6 +142,12 @@ Training MobileNetV2 on the full CASIA dataset requires a GPU and several hours 
 | **2** | `notebooks/colab/02_mobilenetv2_training.ipynb` | Train MobileNetV2 (two-phase: head then fine-tuning), save checkpoints |
 | **3** | `notebooks/colab/03_mobilenetv2_evaluation.ipynb` | Load model, run evaluation on test split, export metrics JSON |
 
+For **CNN-only CASIA manipulation training**, use
+[`notebooks/colab/08_casia_cnn_manipulation_training.ipynb`](./notebooks/colab/08_casia_cnn_manipulation_training.ipynb).
+It trains the project custom CNN on group-separated CASIA v2 splits and reserves CASIA v1
+for cross-dataset evaluation. This manipulation checkpoint is separate from the
+AI-generated-vs-real CNN used elsewhere in the app.
+
 ### Opening Notebooks in Colab
 
 Click a badge below to open the notebook directly in Google Colab:
