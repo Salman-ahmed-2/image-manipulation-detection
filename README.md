@@ -159,6 +159,20 @@ though its extension is `.cp`. Dataset extraction uses temporary Colab storage;
 checkpoints and results are saved to Google Drive. Re-upload the archives after a
 Colab runtime reset.
 
+To fine-tune an existing CASIA manipulation checkpoint on a new dataset using your local
+machine, use
+[`notebooks/local/09_casia_cnn_finetune_local.ipynb`](./notebooks/local/09_casia_cnn_finetune_local.ipynb).
+It selects the starting `.keras` checkpoint and the new dataset in separate cells, accepts a
+local ZIP or extracted folder, and saves a new checkpoint plus validation-selected threshold
+and held-out test metrics under `artifacts/manipulation/local_finetune/`. It does not overwrite
+the source checkpoint.
+
+To fine-tune the Hugging Face ViT for **AI-generated vs. real** classification locally, use
+[`notebooks/local/10_huggingface_vit_finetune_local.ipynb`](./notebooks/local/10_huggingface_vit_finetune_local.ipynb).
+It selects the model directory and new dataset in separate cells, requires explicit `REAL` and
+`FAKE` class folders, preserves the app's Hugging Face model/processor format and class mapping,
+and saves a separate checkpoint, validation-selected threshold, and held-out test metrics.
+
 ### Opening Notebooks in Colab
 
 Click a badge below to open the notebook directly in Google Colab:
