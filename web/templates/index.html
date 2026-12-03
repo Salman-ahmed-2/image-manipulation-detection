@@ -151,6 +151,9 @@
               <option value="{{ config.MANIPULATION_MODEL_NAME }}" {% if config.ACTIVE_MODEL == config.MANIPULATION_MODEL_NAME %}selected{% endif %}>
                 Authentic vs. manipulated · CASIA CNN
               </option>
+              <option value="{{ config.BOTH_MODELS_NAME }}" {% if config.ACTIVE_MODEL == config.BOTH_MODELS_NAME %}selected{% endif %}>
+                Real vs. fake · Both Models (ViT + CNN)
+              </option>
             </select>
             <div class="form-text">
               Each choice runs only its own task and preprocessing. C2PA provenance can inform the AI-vs-real task but never substitutes for the manipulation classifier.

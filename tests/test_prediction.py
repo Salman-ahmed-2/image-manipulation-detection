@@ -249,7 +249,7 @@ def test_cifake_rejects_non_32x32_tensor():
     "probability,expected_code,expected_label",
     [
         (0.51, 1, "Manipulated"),
-        (0.50, 0, "Authentic"),
+        (0.49, 0, "Authentic"),
     ],
 )
 def test_manipulation_model_uses_casia_labels_and_224_input(

@@ -46,7 +46,9 @@ def health() -> Any:
     Returns:
         A JSON response describing the application runtime state.
     """
-    model_names = Config.APP_SUPPORTED_MODELS
+    model_names = tuple(
+        name for name in Config.APP_SUPPORTED_MODELS if name != Config.BOTH_MODELS_NAME
+    )
     models_loaded = {
         name: ModelLoader.get_model(name) is not None for name in model_names
     }

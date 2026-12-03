@@ -70,9 +70,9 @@ class DetectionService:
         selected_model = (model_choice or self.model_name).lower()
         if selected_model not in Config.SUPPORTED_MODELS:
             raise ValidationError(f"Unsupported model choice: {selected_model}.")
-        is_ai_detection = selected_model in Config.CIFAKE_SUPPORTED_MODELS
 
         original_filename = getattr(file_storage, "filename", None)
+        individual_predictions: Optional[Dict[str, Dict[str, Any]]] = None
         try:
             saved_path = save_upload_securely(file_storage, session_id)
             original_path = self._rename_original(saved_path)
@@ -82,58 +82,14 @@ class DetectionService:
             stage1 = analyze_metadata(original_path)
             metadata = inspect_image_metadata(original_path)
 
-            # Short-circuit: trusted C2PA AI-origin or strong metadata signal
-            if is_ai_detection and metadata.has_trusted_ai_claim:
-                # Verified C2PA provenance — skip ML entirely
-                prediction = {
-                    "raw_probability": None,
-                    "verdict_code": 1,
-                    "verdict_label": Config.CIFAKE_CLASS_LABELS[1],
-                    "confidence": None,
-                    "model_used": None,
-                }
-                classification_source = "verified_c2pa"
-            elif (
-                is_ai_detection
-                and not stage1.route_to_stage2
-                and stage1.status == "ai_detected"
-            ):
-                # Strong metadata signal (e.g. generation chunks), no ML needed
-                prediction = {
-                    "raw_probability": None,
-                    "verdict_code": 1,
-                    "verdict_label": Config.CIFAKE_CLASS_LABELS[1],
-                    "confidence": None,
-                    "model_used": None,
-                }
-                classification_source = "metadata"
-            else:
-                # --- Stage 2: ML Classifier ----------------------------------
-                predictor = (
-                    self.predictor
-                    if selected_model == self.model_name
-                    else Predictor(model_name=selected_model)
+            if selected_model == Config.BOTH_MODELS_NAME:
+                prediction, classification_source, individual_predictions = (
+                    self._run_combined_models(image, stage1, metadata)
                 )
-                if selected_model == Config.HUGGINGFACE_MODEL_NAME:
-                    prediction = predictor.predict_image(image)
-                else:
-                    is_manipulation = selected_model == Config.MANIPULATION_MODEL_NAME
-                    tensor = prepare_tensor(
-                        image,
-                        target_size=(
-                            Config.MANIPULATION_TARGET_SIZE
-                            if is_manipulation
-                            else Config.CIFAKE_TARGET_SIZE
-                        ),
-                        mode=(
-                            Config.MANIPULATION_NORMALIZATION_MODE
-                            if is_manipulation
-                            else Config.CIFAKE_NORMALIZATION_MODE
-                        ),
-                        resample=Image.Resampling.BILINEAR,
-                    )
-                    prediction = predictor.predict(tensor)
-                classification_source = "model"
+            else:
+                prediction, classification_source = self._run_single_model(
+                    selected_model, image, stage1, metadata
+                )
 
         except (CorruptImageError, ModelInferenceError, ValidationError) as error:
             logger.error("Image analysis failed for session %s: %s", session_id, error)
@@ -149,6 +105,8 @@ class DetectionService:
             disclaimer = Config.C2PA_PROVENANCE_NOTICE
         elif metadata_shortcircuit:
             disclaimer = Config.STAGE1_METADATA_NOTICE
+        elif selected_model == Config.BOTH_MODELS_NAME:
+            disclaimer = Config.BOTH_LIMITATION_NOTICE
         elif selected_model == Config.HUGGINGFACE_MODEL_NAME:
             disclaimer = Config.HUGGINGFACE_LIMITATION_NOTICE
         elif selected_model == Config.MANIPULATION_MODEL_NAME:
@@ -171,7 +129,7 @@ class DetectionService:
             display_name = Config.MODEL_DISPLAY_NAMES[selected_model]
             preprocessing_desc = Config.MODEL_PREPROCESSING[selected_model]
 
-        return {
+        result_payload: Dict[str, Any] = {
             "session_id": session_id,
             "verdict_label": prediction["verdict_label"],
             "verdict_code": prediction["verdict_code"],
@@ -183,7 +141,11 @@ class DetectionService:
             "model_task": (
                 "manipulation"
                 if selected_model == Config.MANIPULATION_MODEL_NAME
-                else "ai_vs_real"
+                else (
+                    "both"
+                    if selected_model == Config.BOTH_MODELS_NAME
+                    else "ai_vs_real"
+                )
             ),
             "task_name": Config.MODEL_TASK_NAMES[selected_model],
             "positive_class_label": Config.MODEL_POSITIVE_LABELS[selected_model],
@@ -208,6 +170,160 @@ class DetectionService:
             "disclaimer": disclaimer,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
+        if individual_predictions is not None:
+            result_payload["individual_predictions"] = individual_predictions
+        return result_payload
+
+    def _run_single_model(
+        self,
+        selected_model: str,
+        image: Image.Image,
+        stage1: Stage1Result,
+        metadata: Any,
+    ) -> tuple[Dict[str, Any], str]:
+        """Run Stage 1 short-circuit (if AI-vs-real) and a single ML model.
+
+        Args:
+            selected_model: Single model identifier.
+            image: Loaded RGB PIL image.
+            stage1: Stage 1 metadata analysis result.
+            metadata: Detailed provenance metadata inspection result.
+
+        Returns:
+            Tuple of ``(prediction_dict, classification_source)``.
+        """
+        is_ai_detection = selected_model in Config.CIFAKE_SUPPORTED_MODELS
+        if is_ai_detection and metadata.has_trusted_ai_claim:
+            return (
+                {
+                    "raw_probability": None,
+                    "verdict_code": 1,
+                    "verdict_label": Config.CIFAKE_CLASS_LABELS[1],
+                    "confidence": None,
+                    "model_used": None,
+                },
+                "verified_c2pa",
+            )
+        if (
+            is_ai_detection
+            and not stage1.route_to_stage2
+            and stage1.status == "ai_detected"
+        ):
+            return (
+                {
+                    "raw_probability": None,
+                    "verdict_code": 1,
+                    "verdict_label": Config.CIFAKE_CLASS_LABELS[1],
+                    "confidence": None,
+                    "model_used": None,
+                },
+                "metadata",
+            )
+
+        predictor = (
+            self.predictor
+            if selected_model == self.model_name
+            else Predictor(model_name=selected_model)
+        )
+        if selected_model == Config.HUGGINGFACE_MODEL_NAME:
+            return predictor.predict_image(image), "model"
+
+        is_manipulation = selected_model == Config.MANIPULATION_MODEL_NAME
+        tensor = prepare_tensor(
+            image,
+            target_size=(
+                Config.MANIPULATION_TARGET_SIZE
+                if is_manipulation
+                else Config.CIFAKE_TARGET_SIZE
+            ),
+            mode=(
+                Config.MANIPULATION_NORMALIZATION_MODE
+                if is_manipulation
+                else Config.CIFAKE_NORMALIZATION_MODE
+            ),
+            resample=Image.Resampling.BILINEAR,
+        )
+        return predictor.predict(tensor), "model"
+
+    def _run_combined_models(
+        self,
+        image: Image.Image,
+        stage1: Stage1Result,
+        metadata: Any,
+    ) -> tuple[Dict[str, Any], str, Dict[str, Dict[str, Any]]]:
+        """Run both ViT and CASIA CNN and combine into a Real/Fake verdict.
+
+        Args:
+            image: Loaded RGB PIL image.
+            stage1: Stage 1 metadata analysis result.
+            metadata: Detailed provenance metadata inspection result.
+
+        Returns:
+            Tuple of ``(combined_prediction, classification_source, breakdown)``.
+        """
+        vit_pred, vit_source = self._run_single_model(
+            Config.HUGGINGFACE_MODEL_NAME, image, stage1, metadata
+        )
+        cnn_pred, _ = self._run_single_model(
+            Config.MANIPULATION_MODEL_NAME, image, stage1, metadata
+        )
+
+        is_fake = int(vit_pred["verdict_code"]) == 1 or int(cnn_pred["verdict_code"]) == 1
+        verdict_code = 1 if is_fake else 0
+        verdict_label = Config.BOTH_CLASS_LABELS[verdict_code]
+
+        probs = [
+            float(p)
+            for p in (vit_pred.get("raw_probability"), cnn_pred.get("raw_probability"))
+            if p is not None
+        ]
+        raw_probability = max(probs) if probs else None
+
+        if is_fake:
+            flagged_confs = [
+                float(pred["confidence"])
+                for pred in (vit_pred, cnn_pred)
+                if int(pred["verdict_code"]) == 1 and pred.get("confidence") is not None
+            ]
+            confidence: Optional[float] = max(flagged_confs) if flagged_confs else None
+            classification_source = vit_source if int(vit_pred["verdict_code"]) == 1 else "model"
+        else:
+            real_confs = [
+                float(pred["confidence"])
+                for pred in (vit_pred, cnn_pred)
+                if pred.get("confidence") is not None
+            ]
+            confidence = min(real_confs) if real_confs else None
+            classification_source = "model"
+
+        combined_prediction = {
+            "raw_probability": raw_probability,
+            "verdict_code": verdict_code,
+            "verdict_label": verdict_label,
+            "confidence": confidence,
+            "model_used": Config.BOTH_MODELS_NAME,
+        }
+        breakdown = {
+            "vit": {
+                "display_name": Config.MODEL_DISPLAY_NAMES[Config.HUGGINGFACE_MODEL_NAME],
+                "task_name": Config.MODEL_TASK_NAMES[Config.HUGGINGFACE_MODEL_NAME],
+                "verdict_label": vit_pred["verdict_label"],
+                "verdict_code": vit_pred["verdict_code"],
+                "raw_probability": vit_pred.get("raw_probability"),
+                "confidence": vit_pred.get("confidence"),
+                "source": vit_source,
+            },
+            "cnn": {
+                "display_name": Config.MODEL_DISPLAY_NAMES[Config.MANIPULATION_MODEL_NAME],
+                "task_name": Config.MODEL_TASK_NAMES[Config.MANIPULATION_MODEL_NAME],
+                "verdict_label": cnn_pred["verdict_label"],
+                "verdict_code": cnn_pred["verdict_code"],
+                "raw_probability": cnn_pred.get("raw_probability"),
+                "confidence": cnn_pred.get("confidence"),
+                "source": "model",
+            },
+        }
+        return combined_prediction, classification_source, breakdown
 
     @staticmethod
     def _rename_original(saved_path: Path) -> Path:

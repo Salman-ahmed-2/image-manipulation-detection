@@ -38,7 +38,7 @@ def test_config_exports_expected_runtime_defaults() -> None:
     assert Config.HUGGINGFACE_FINETUNED_MODEL_DIR == (
         Config.ARTIFACTS_DIR
         / "cifake"
-        / "ai_vs_real_artifact_v6"
+        / "ai_vs_real_artifact_v7"
         / "huggingface_vit"
     )
     assert Config.CIFAKE_CLASS_LABELS == {0: "Real photo", 1: "AI-generated"}
@@ -55,16 +55,15 @@ def test_config_exports_expected_runtime_defaults() -> None:
     assert Config.MODEL_PATH_MANIPULATION_CNN == (
         Config.ARTIFACTS_DIR
         / "manipulation"
-        / "casia_cnn"
-        / "casia_manipulation_cnn_best.keras"
+        / "casia_cnn_v2"
+        / "casia_manipulation_cnn_imd2020_finetuned_best.keras"
     )
     assert Config.MANIPULATION_CLASS_LABELS == {0: "Authentic", 1: "Manipulated"}
-    assert Config.MANIPULATION_CLASSIFICATION_THRESHOLD == pytest.approx(
-        0.5031457543373108
-    )
+    assert Config.MANIPULATION_CLASSIFICATION_THRESHOLD == pytest.approx(0.5)
     assert Config.APP_SUPPORTED_MODELS == (
         Config.HUGGINGFACE_MODEL_NAME,
         Config.MANIPULATION_MODEL_NAME,
+        Config.BOTH_MODELS_NAME,
     )
     assert Config.BATCH_SIZE == 32
     assert Config.DEFAULT_EPOCHS == 50

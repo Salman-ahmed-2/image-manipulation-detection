@@ -2,6 +2,7 @@
 flask>=3.0.0
 werkzeug>=3.0.0
 gunicorn>=21.2.0
+streamlit>=1.32.0
 
 # Deep Learning & Neural Models
 tensorflow>=2.15.0
