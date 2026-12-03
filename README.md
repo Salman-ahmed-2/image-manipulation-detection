@@ -41,6 +41,30 @@ A Flask web application with two separate image-classification tasks: an ArtiFac
 
 ## Quick Start
 
+### Streamlit Cloud: Host the Fine-Tuned ViT
+
+The fine-tuned v7 checkpoint is a large model file and is not included in the Git
+repository. To use the ViT on Streamlit Cloud:
+
+1. Create a model repository on Hugging Face Hub.
+2. Upload `model.safetensors`, `config.json`, and `preprocessor_config.json` from
+   `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`.
+3. In Streamlit Cloud, open **App settings → Secrets** and set:
+
+   ```toml
+   HUGGINGFACE_FINETUNED_MODEL_ID = "your-account/your-v7-model-repository"
+   HUGGINGFACE_FINETUNED_MODEL_REVISION = "main"
+   ```
+
+   For a private Hub repository, also set `HF_TOKEN` to a read-access token. Keep
+   private tokens in Streamlit secrets; do not commit them.
+
+The app downloads the fine-tuned model and matching image processor from the
+configured Hub repository at startup. Without this setting, it uses the local
+checkpoint directory, which must contain the model weights as well as both
+configuration files. The base model in `HUGGINGFACE_MODEL_ID` is not a substitute
+for the fine-tuned v7 checkpoint.
+
 ### Prerequisites
 
 | Requirement | Version |

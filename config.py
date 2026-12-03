@@ -231,6 +231,13 @@ class Config:
     HUGGINGFACE_MODEL_NAME: str = "huggingface_vit"
     HUGGINGFACE_MODEL_ID: str = "dima806/ai_vs_real_image_detection"
     HUGGINGFACE_MODEL_REVISION: str = "5d647683672ffd0080441f4e8b4345934c44cc61"
+    HUGGINGFACE_FINETUNED_MODEL_ID: Optional[str] = (
+        os.getenv("HUGGINGFACE_FINETUNED_MODEL_ID") or None
+    )
+    HUGGINGFACE_FINETUNED_MODEL_REVISION: str = os.getenv(
+        "HUGGINGFACE_FINETUNED_MODEL_REVISION", "main"
+    )
+    HUGGINGFACE_HUB_TOKEN: Optional[str] = os.getenv("HF_TOKEN") or None
     HUGGINGFACE_FINETUNED_MODEL_DIR: Path = (
         ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v7" / "huggingface_vit"
     )

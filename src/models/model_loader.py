@@ -177,24 +177,53 @@ class ModelLoader:
             return
 
         try:
-            model_path = Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR)
-            if not model_path.is_dir():
-                raise FileNotFoundError(
-                    f"Fine-tuned Hugging Face model directory not found at '{model_path}'. "
-                    "Restore the extracted AI-vs-real fine-tuning output before starting the app."
+            if Config.HUGGINGFACE_FINETUNED_MODEL_ID:
+                model_source = Config.HUGGINGFACE_FINETUNED_MODEL_ID
+                load_options: dict[str, Any] = {
+                    "revision": Config.HUGGINGFACE_FINETUNED_MODEL_REVISION,
+                }
+                if Config.HUGGINGFACE_HUB_TOKEN:
+                    load_options["token"] = Config.HUGGINGFACE_HUB_TOKEN
+                logger.info(
+                    "Loading fine-tuned Hugging Face model from Hub repository %s "
+                    "at revision %s...",
+                    model_source,
+                    Config.HUGGINGFACE_FINETUNED_MODEL_REVISION,
                 )
-            logger.info(
-                "Loading fine-tuned Hugging Face model from %s...",
-                model_path,
-            )
+            else:
+                model_path = Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR)
+                if not model_path.is_dir():
+                    raise FileNotFoundError(
+                        f"Fine-tuned Hugging Face model directory not found at "
+                        f"'{model_path}'. Restore the model files or configure "
+                        "HUGGINGFACE_FINETUNED_MODEL_ID for a Hugging Face Hub repository."
+                    )
+                if not any(
+                    (model_path / filename).is_file()
+                    for filename in (
+                        "model.safetensors",
+                        "model.safetensors.index.json",
+                        "pytorch_model.bin",
+                        "pytorch_model.bin.index.json",
+                    )
+                ):
+                    raise FileNotFoundError(
+                        f"No model weights found in '{model_path}'. Include the "
+                        "fine-tuned model weights or configure "
+                        "HUGGINGFACE_FINETUNED_MODEL_ID for a Hugging Face Hub repository."
+                    )
+                model_source = str(model_path)
+                load_options = {"local_files_only": True}
+                logger.info("Loading fine-tuned Hugging Face model from %s...", model_path)
+
             processor = AutoImageProcessor.from_pretrained(
-                str(model_path),
-                local_files_only=True,
+                model_source,
+                **load_options,
             )
             model = AutoModelForImageClassification.from_pretrained(
-                str(model_path),
-                local_files_only=True,
+                model_source,
                 use_safetensors=True,
+                **load_options,
             )
             classifier = HuggingFaceImageClassifier(model, processor)
             classifier.predict_image(

@@ -8,6 +8,7 @@ from typing import Any, Dict, Optional
 from uuid import uuid4
 
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 from config import Config
 from src.models.model_loader import ModelLoader
@@ -59,6 +60,20 @@ def initialize_app_resources() -> bool:
     Returns:
         True once directories and model weights have been initialized.
     """
+    try:
+        secrets = st.secrets
+    except StreamlitSecretNotFoundError:
+        secrets = {}
+
+    for secret_name, config_name in (
+        ("HUGGINGFACE_FINETUNED_MODEL_ID", "HUGGINGFACE_FINETUNED_MODEL_ID"),
+        ("HUGGINGFACE_FINETUNED_MODEL_REVISION", "HUGGINGFACE_FINETUNED_MODEL_REVISION"),
+        ("HF_TOKEN", "HUGGINGFACE_HUB_TOKEN"),
+    ):
+        secret_value = secrets.get(secret_name)
+        if secret_value:
+            setattr(Config, config_name, str(secret_value))
+
     Config.init_app()
     ModelLoader.load_all_models()
     logger.info("Streamlit application resources initialized.")

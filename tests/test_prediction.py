@@ -7,6 +7,8 @@ are missing, input tensor dimension validation, and calibrated confidence calcul
 from __future__ import annotations
 
 import logging
+import sys
+from types import ModuleType
 from pathlib import Path
 from typing import Any
 import numpy as np
@@ -100,6 +102,61 @@ def test_model_loader_reports_missing_cifake_file_without_fallback(caplog, monke
     predictor = Predictor(model_name=Config.CIFAKE_MODEL_NAME)
     with pytest.raises(ModelNotLoadedError, match="not found"):
         predictor.predict(np.zeros((1, *Config.CIFAKE_INPUT_SHAPE), dtype=np.float32))
+
+
+def test_model_loader_downloads_finetuned_huggingface_model_from_hub(monkeypatch):
+    """Load the configured fine-tuned model and processor from a Hub repository."""
+    calls: list[tuple[str, dict[str, Any]]] = []
+
+    class FakeAutoImageProcessor:
+        @staticmethod
+        def from_pretrained(source: str, **kwargs: Any) -> object:
+            calls.append(("processor", {"source": source, **kwargs}))
+            return object()
+
+    class FakeAutoModel:
+        @staticmethod
+        def from_pretrained(source: str, **kwargs: Any) -> object:
+            calls.append(("model", {"source": source, **kwargs}))
+            return object()
+
+    class FakeClassifier:
+        def __init__(self, model: object, processor: object) -> None:
+            self.model = model
+            self.processor = processor
+
+        def predict_image(self, image: Image.Image) -> float:
+            return 0.5
+
+    torch_module = ModuleType("torch")
+    torch_module.inference_mode = lambda: None
+    transformers_module = ModuleType("transformers")
+    transformers_module.AutoImageProcessor = FakeAutoImageProcessor
+    transformers_module.AutoModelForImageClassification = FakeAutoModel
+    monkeypatch.setitem(sys.modules, "torch", torch_module)
+    monkeypatch.setitem(sys.modules, "transformers", transformers_module)
+
+    from src.models import model_loader
+
+    monkeypatch.setattr(
+        model_loader,
+        "HuggingFaceImageClassifier",
+        FakeClassifier,
+    )
+    monkeypatch.setattr(Config, "HUGGINGFACE_FINETUNED_MODEL_ID", "team/model-v7")
+    monkeypatch.setattr(Config, "HUGGINGFACE_FINETUNED_MODEL_REVISION", "release")
+    monkeypatch.setattr(Config, "HUGGINGFACE_HUB_TOKEN", "test-token")
+
+    ModelLoader._load_huggingface_model()
+
+    assert [kind for kind, _ in calls] == ["processor", "model"]
+    for _, options in calls:
+        assert options["source"] == "team/model-v7"
+        assert options["revision"] == "release"
+        assert options["token"] == "test-token"
+    assert options["use_safetensors"] is True
+    assert ModelLoader.get_model(Config.HUGGINGFACE_MODEL_NAME) is not None
+    assert ModelLoader.get_load_error(Config.HUGGINGFACE_MODEL_NAME) is None
 
 
 def test_model_loader_caching_and_clear():
