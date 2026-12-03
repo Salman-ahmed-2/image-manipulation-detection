@@ -3,7 +3,7 @@
 > **Project:** Image Manipulation Detection System Using Deep Learning  
 > **Version:** 2.0.0  
 > **Stack:** Python 3.11+ · Streamlit (`streamlit_app.py`) & Flask (`app.py`) · TensorFlow/Keras · PyTorch/Transformers  
-> **Active Models:** Fine-tuned Hugging Face ViT (v7, ArtiFact) · CASIA + IMD2020 Custom CNN (v2) · Combined Mode (`both_models`)  
+> **Active Models:** Fine-tuned Hugging Face ViT (v7, ArtiFact) · CASIA + IMD2020 Custom CNN (v3) · Combined Mode (`both_models`)  
 > **Forensic Layers:** Stage 1 C2PA/EXIF Provenance Filter · Error Level Analysis (ELA) · PDF Summary Report  
 
 ---
@@ -23,12 +23,12 @@
 
 ## 1. Architecture Overview
 
-The Image Manipulation Detection System is a monolithic web application with both a **Streamlit** UI (`streamlit_app.py`) and a **Flask** UI (`app.py`) sharing the same `src/` service, preprocessing, and model layers. Users upload an image and select **ViT (AI-generated vs. real)**, **CASIA + IMD2020 CNN v2 (Authentic vs. manipulated)**, or **Both Models (Real vs. fake)**; the backend orchestrates validation, Stage 1 C2PA/EXIF provenance inspection, model-specific preprocessing, deep-learning inference, Error Level Analysis (ELA) visualization, and PDF report generation.
+The Image Manipulation Detection System is a monolithic web application with both a **Streamlit** UI (`streamlit_app.py`) and a **Flask** UI (`app.py`) sharing the same `src/` service, preprocessing, and model layers. Users upload an image and select **ViT (AI-generated vs. real)**, **CASIA + IMD2020 CNN v3 (Authentic vs. manipulated)**, or **Both Models (Real vs. fake)**; the backend orchestrates validation, Stage 1 C2PA/EXIF provenance inspection, model-specific preprocessing, deep-learning inference, Error Level Analysis (ELA) visualization, and PDF report generation.
 
 The system is intentionally designed to be:
 
 - **Self-contained** — no external databases or message queues are required for inference.
-- **Model-agnostic at runtime** — supports `huggingface_vit` (v7), `casia_cnn` (v2), and `both_models` via `config.py` and `ModelLoader` without changing route/UI code.
+- **Model-agnostic at runtime** — supports `huggingface_vit` (v7), `casia_cnn` (v3), and `both_models` via `config.py` and `ModelLoader` without changing route/UI code.
 - **Student-deployable** — runs locally or on Streamlit Community Cloud (`streamlit_app.py`) with a standard Python environment.
 
 ### Deployment Topology

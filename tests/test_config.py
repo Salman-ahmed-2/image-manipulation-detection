@@ -55,8 +55,8 @@ def test_config_exports_expected_runtime_defaults() -> None:
     assert Config.MODEL_PATH_MANIPULATION_CNN == (
         Config.ARTIFACTS_DIR
         / "manipulation"
-        / "casia_cnn_v2"
-        / "casia_manipulation_cnn_imd2020_finetuned_best.keras"
+        / "casia_cnn_v3"
+        / "casia_manipulation_cnn_v3.keras"
     )
     assert Config.MANIPULATION_CLASS_LABELS == {0: "Authentic", 1: "Manipulated"}
     assert Config.MANIPULATION_CLASSIFICATION_THRESHOLD == pytest.approx(0.5)

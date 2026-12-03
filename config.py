@@ -270,9 +270,9 @@ class Config:
     }
     CLASSIFICATION_THRESHOLD: float = 0.5
     MANIPULATION_MODEL_NAME: str = "casia_cnn"
-    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn_v2"
+    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn_v3"
     MODEL_PATH_MANIPULATION_CNN: Path = (
-        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_imd2020_finetuned_best.keras"
+        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_v3.keras"
     )
     MANIPULATION_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
     MANIPULATION_TARGET_SIZE: Tuple[int, int] = (224, 224)
@@ -283,10 +283,11 @@ class Config:
         1: "Manipulated",
     }
     MANIPULATION_LIMITATION_NOTICE: str = (
-        "This CNN (v2) was trained on CASIA and fine-tuned on IMD2020. The base "
+        "This CNN (v3) was trained on CASIA and fine-tuned on IMD2020. The base "
         "CASIA CNN achieved 62.5% accuracy on the held-out CASIA v2 test split; "
-        "the v2 fine-tune scored 100% on 63 authentic-only IMD2020 held-out test "
-        "images. Performance on arbitrary real-world images is unknown. Its output "
+        "the v3 fine-tune has not established performance on arbitrary real-world "
+        "images and must not be treated as a definitive detector. "
+        "Performance on arbitrary real-world images is unknown. Its output "
         "is an investigative aid, not definitive proof of manipulation."
     )
     BOTH_MODELS_NAME: str = "both_models"
@@ -318,7 +319,7 @@ class Config:
     }
     MODEL_DISPLAY_NAMES: dict[str, str] = {
         **CIFAKE_MODEL_DISPLAY_NAMES,
-        MANIPULATION_MODEL_NAME: "CASIA + IMD2020 Custom CNN (v2)",
+        MANIPULATION_MODEL_NAME: "CASIA + IMD2020 Custom CNN (v3)",
         BOTH_MODELS_NAME: "Both Models (ViT + CNN)",
     }
     MODEL_PREPROCESSING: dict[str, str] = {

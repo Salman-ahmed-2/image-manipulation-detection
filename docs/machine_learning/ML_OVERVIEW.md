@@ -2,8 +2,8 @@
 
 > **Active Runtime Models (`config.py`):**
 > 1. **Fine-tuned Hugging Face ViT (`huggingface_vit` — v7, ArtiFact):** Classifies **Real photo (`0`) vs. AI-generated (`1`)** from `224×224×3` RGB inputs normalized via the Hugging Face image processor (softmax output, app threshold `0.50`).
-> 2. **CASIA + IMD2020 Custom CNN (`casia_cnn` — v2):** Classifies **Authentic (`0`) vs. Manipulated (`1`)** from `224×224×3` RGB inputs scaled to `[0, 1]` (4-block Conv2D/BatchNorm/MaxPool/SpatialDropout2D, sigmoid output, threshold `0.50`).
-> 3. **Combined Mode (`both_models`):** Runs both ViT v7 and CNN v2 (plus Stage 1 C2PA/EXIF metadata checks) and outputs **Real (`0`) vs. Fake (`1`)** — flagging **Fake** if either model or verified AI provenance triggers.
+> 2. **CASIA + IMD2020 Custom CNN (`casia_cnn` — v3):** Classifies **Authentic (`0`) vs. Manipulated (`1`)** from `224×224×3` RGB inputs scaled to `[0, 1]` (4-block Conv2D/BatchNorm/MaxPool/SpatialDropout2D, sigmoid output, threshold `0.50`).
+> 3. **Combined Mode (`both_models`):** Runs both ViT v7 and CNN v3 (plus Stage 1 C2PA/EXIF metadata checks) and outputs **Real (`0`) vs. Fake (`1`)** — flagging **Fake** if either model or verified AI provenance triggers.
 >
 > *Note: MobileNetV2 (`mobilenetv2.keras`) is retained in `artifacts/models/` as an evaluated transfer-learning baseline (`67.32%` accuracy on CASIA).*
 
