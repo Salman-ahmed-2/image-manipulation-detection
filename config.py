@@ -232,7 +232,7 @@ class Config:
     HUGGINGFACE_MODEL_ID: str = "dima806/ai_vs_real_image_detection"
     HUGGINGFACE_MODEL_REVISION: str = "5d647683672ffd0080441f4e8b4345934c44cc61"
     HUGGINGFACE_FINETUNED_MODEL_DIR: Path = (
-        ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v6" / "huggingface_vit"
+        ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v7" / "huggingface_vit"
     )
     CIFAKE_SUPPORTED_MODELS: tuple[str, ...] = (
         CIFAKE_MODEL_NAME,
@@ -270,64 +270,88 @@ class Config:
     }
     CLASSIFICATION_THRESHOLD: float = 0.5
     MANIPULATION_MODEL_NAME: str = "casia_cnn"
-    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn"
+    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn_v2"
     MODEL_PATH_MANIPULATION_CNN: Path = (
-        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_best.keras"
+        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_imd2020_finetuned_best.keras"
     )
     MANIPULATION_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
     MANIPULATION_TARGET_SIZE: Tuple[int, int] = (224, 224)
     MANIPULATION_NORMALIZATION_MODE: str = "standard"
-    MANIPULATION_CLASSIFICATION_THRESHOLD: float = 0.5031457543373108
+    MANIPULATION_CLASSIFICATION_THRESHOLD: float = 0.5
     MANIPULATION_CLASS_LABELS: dict[int, str] = {
         0: "Authentic",
         1: "Manipulated",
     }
     MANIPULATION_LIMITATION_NOTICE: str = (
-        "This CNN was trained and evaluated on CASIA image-manipulation datasets. "
-        "It achieved 62.5% accuracy on the held-out CASIA v2 test split; performance "
-        "on other datasets and arbitrary real-world images is unknown. Its output is "
-        "an investigative aid, not definitive proof of manipulation."
+        "This CNN (v2) was trained on CASIA and fine-tuned on IMD2020. The base "
+        "CASIA CNN achieved 62.5% accuracy on the held-out CASIA v2 test split; "
+        "the v2 fine-tune scored 100% on 63 authentic-only IMD2020 held-out test "
+        "images. Performance on arbitrary real-world images is unknown. Its output "
+        "is an investigative aid, not definitive proof of manipulation."
+    )
+    BOTH_MODELS_NAME: str = "both_models"
+    BOTH_CLASS_LABELS: dict[int, str] = {
+        0: "Real",
+        1: "Fake",
+    }
+    BOTH_LIMITATION_NOTICE: str = (
+        "Combined mode runs both the Fine-tuned Hugging Face ViT (AI-generated vs. real) "
+        "and the CASIA + IMD2020 Custom CNN (authentic vs. manipulated), plus Stage 1 "
+        "metadata/C2PA checks. An image is marked Fake if either model or verified AI "
+        "provenance flags it above its threshold. This is an investigative screening aid, "
+        "not definitive proof."
     )
     SUPPORTED_MODELS: tuple[str, ...] = CIFAKE_SUPPORTED_MODELS + (
         MANIPULATION_MODEL_NAME,
+        BOTH_MODELS_NAME,
     )
     APP_SUPPORTED_MODELS: tuple[str, ...] = (
         HUGGINGFACE_MODEL_NAME,
         MANIPULATION_MODEL_NAME,
+        BOTH_MODELS_NAME,
     )
     MODEL_CLASS_LABELS: dict[str, dict[int, str]] = {
         CIFAKE_MODEL_NAME: CIFAKE_CLASS_LABELS,
         HUGGINGFACE_MODEL_NAME: CIFAKE_CLASS_LABELS,
         MANIPULATION_MODEL_NAME: MANIPULATION_CLASS_LABELS,
+        BOTH_MODELS_NAME: BOTH_CLASS_LABELS,
     }
     MODEL_DISPLAY_NAMES: dict[str, str] = {
         **CIFAKE_MODEL_DISPLAY_NAMES,
-        MANIPULATION_MODEL_NAME: "CASIA Custom CNN",
+        MANIPULATION_MODEL_NAME: "CASIA + IMD2020 Custom CNN (v2)",
+        BOTH_MODELS_NAME: "Both Models (ViT + CNN)",
     }
     MODEL_PREPROCESSING: dict[str, str] = {
         **CIFAKE_MODEL_PREPROCESSING,
         MANIPULATION_MODEL_NAME: (
             "224x224 RGB, bilinear resize, pixel values scaled to [0, 1]"
         ),
+        BOTH_MODELS_NAME: (
+            "224x224 RGB; HF image processor for ViT and [0, 1] scaling for CNN"
+        ),
     }
     MODEL_SCORE_TYPES: dict[str, str] = {
         **CIFAKE_MODEL_SCORE_TYPES,
         MANIPULATION_MODEL_NAME: "sigmoid",
+        BOTH_MODELS_NAME: "combined_max",
     }
     MODEL_TASK_NAMES: dict[str, str] = {
         CIFAKE_MODEL_NAME: "AI-generated vs. real",
         HUGGINGFACE_MODEL_NAME: "AI-generated vs. real",
         MANIPULATION_MODEL_NAME: "Authentic vs. manipulated",
+        BOTH_MODELS_NAME: "Real vs. fake (combined ViT + CNN)",
     }
     MODEL_POSITIVE_LABELS: dict[str, str] = {
         CIFAKE_MODEL_NAME: CIFAKE_CLASS_LABELS[1],
         HUGGINGFACE_MODEL_NAME: CIFAKE_CLASS_LABELS[1],
         MANIPULATION_MODEL_NAME: MANIPULATION_CLASS_LABELS[1],
+        BOTH_MODELS_NAME: BOTH_CLASS_LABELS[1],
     }
     MODEL_THRESHOLDS: dict[str, float] = {
         CIFAKE_MODEL_NAME: CLASSIFICATION_THRESHOLD,
         HUGGINGFACE_MODEL_NAME: HUGGINGFACE_CLASSIFICATION_THRESHOLD,
         MANIPULATION_MODEL_NAME: MANIPULATION_CLASSIFICATION_THRESHOLD,
+        BOTH_MODELS_NAME: CLASSIFICATION_THRESHOLD,
     }
     CIFAKE_LIMITATION_NOTICE: str = (
         "Limitation notice: This CNN was further fine-tuned on GenImage and scored "
