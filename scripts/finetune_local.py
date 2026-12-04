@@ -127,6 +127,22 @@ def collect_and_split_dataset(
     if not candidates:
         raise FileNotFoundError("No valid dataset images found under the configured roots.")
 
+    if max_per_class is not None:
+        if max_per_class < 1:
+            raise ValueError("max_per_class must be a positive integer.")
+        rng = np.random.default_rng(seed)
+        candidates_by_label: dict[int, list[dict[str, Any]]] = {}
+        for row in candidates:
+            candidates_by_label.setdefault(row["label"], []).append(row)
+        sampled_candidates: list[dict[str, Any]] = []
+        for label in sorted(candidates_by_label):
+            rows = candidates_by_label[label]
+            indices = rng.choice(
+                len(rows), size=min(len(rows), max_per_class), replace=False
+            )
+            sampled_candidates.extend(rows[int(index)] for index in indices)
+        candidates = sampled_candidates
+
     logger.info("Found %d candidate images. Validating and deduplicating...", len(candidates))
     clean_rows: list[dict[str, Any]] = []
     seen_hashes: set[str] = set()
@@ -145,12 +161,6 @@ def collect_and_split_dataset(
         clean_rows.append(row)
 
     frame = pd.DataFrame(clean_rows)
-    if max_per_class is not None:
-        frame = (
-            frame.groupby("label", group_keys=False)
-            .apply(lambda g: g.sample(n=min(len(g), max_per_class), random_state=seed))
-            .reset_index(drop=True)
-        )
 
     train_df, temp_df = train_test_split(
         frame, test_size=0.30, stratify=frame["label"], random_state=seed
@@ -170,6 +180,30 @@ def collect_and_split_dataset(
         len(test_df),
     )
     return train_df, val_df, test_df
+
+
+def _configure_tensorflow_gpu(require_gpu: bool) -> None:
+    """Enable TensorFlow GPU memory growth and optionally require GPU availability.
+
+    Args:
+        require_gpu: Whether to raise an error when TensorFlow cannot see a GPU.
+
+    Raises:
+        RuntimeError: If require_gpu is true and TensorFlow has no visible GPU.
+    """
+    gpus = tf.config.list_physical_devices("GPU")
+    if not gpus:
+        if require_gpu:
+            raise RuntimeError(
+                "TensorFlow cannot see a GPU. Install the tensorflow[and-cuda] dependencies "
+                "and verify CUDA runtime compatibility before training the CNN."
+            )
+        logger.warning("TensorFlow GPU not found; CNN training will use the CPU.")
+        return
+
+    for gpu in gpus:
+        tf.config.experimental.set_memory_growth(gpu, True)
+    logger.info("TensorFlow GPU devices: %s", [gpu.name for gpu in gpus])
 
 
 def _save_eval_plots(
@@ -396,7 +430,16 @@ def finetune_cnn(
 ) -> dict[str, Any]:
     """Fine-tune CASIA + IMD2020 Custom CNN v2 locally and export v3."""
     tf.keras.backend.clear_session()
-    model = tf.keras.models.load_model(str(Config.MODEL_PATH_MANIPULATION_CNN))
+    base_model_path = Config.MODEL_PATH_MANIPULATION_CNN
+    if not base_model_path.exists():
+        base_model_path = Config.MODEL_PATH_MANIPULATION_CNN_V2
+    if not base_model_path.exists():
+        raise FileNotFoundError(
+            "CNN checkpoint not found at either configured path: "
+            f"{Config.MODEL_PATH_MANIPULATION_CNN} or "
+            f"{Config.MODEL_PATH_MANIPULATION_CNN_V2}"
+        )
+    model = tf.keras.models.load_model(str(base_model_path))
     model.compile(
         optimizer=tf.keras.optimizers.Adam(learning_rate=lr),
         loss="binary_crossentropy",
@@ -482,7 +525,12 @@ def parse_args() -> argparse.Namespace:
         "--max-per-class",
         type=int,
         default=None,
-        help="Optional cap per class for faster CPU runs (e.g. 2000).",
+        help="Optional cap per class for faster runs (e.g. 2000).",
+    )
+    parser.add_argument(
+        "--require-gpu",
+        action="store_true",
+        help="Fail before training if either selected model cannot use a GPU.",
     )
     parser.add_argument("--vit-epochs", type=int, default=3, help="ViT epochs (default: 3).")
     parser.add_argument("--cnn-epochs", type=int, default=10, help="CNN epochs (default: 10).")
@@ -493,18 +541,14 @@ def parse_args() -> argparse.Namespace:
 
 
 def prepare_inputs_from_zips() -> None:
-    """Extract dataset and base-model ZIPs from ``artifacts/datasets/`` if needed."""
-    datasets_dir = Config.ARTIFACTS_DIR / "datasets"
+    """Extract dataset and base-model ZIPs from ``artifacts/dataset/`` if needed."""
+    datasets_dir = Config.ARTIFACTS_DIR / "dataset"
     extractions = (
         (datasets_dir / "archive (4).zip", datasets_dir / "archive (4)"),
         (datasets_dir / "archive (5).zip", datasets_dir / "archive (5)"),
         (
             datasets_dir / "ai_vs_real_vit_artifact_v7.zip",
             Config.HUGGINGFACE_FINETUNED_MODEL_DIR.parent,
-        ),
-        (
-            datasets_dir / "casia_cnn_v2.zip",
-            Config.MANIPULATION_MODEL_DIR.parent,
         ),
     )
     for zip_path, dest_dir in extractions:
@@ -523,7 +567,7 @@ def prepare_inputs_from_zips() -> None:
             zf.extractall(Config.HUGGINGFACE_FINETUNED_MODEL_DIR.parent)
     if (
         (datasets_dir / "casia_cnn_v2.zip").exists()
-        and not Config.MODEL_PATH_MANIPULATION_CNN.exists()
+        and not Config.MODEL_PATH_MANIPULATION_CNN_V2.exists()
     ):
         logger.info("Extracting CNN v2 weights from ZIP...")
         Config.MANIPULATION_MODEL_DIR.parent.mkdir(parents=True, exist_ok=True)
@@ -534,11 +578,15 @@ def prepare_inputs_from_zips() -> None:
 def main() -> None:
     """Run local dataset preparation and selected model fine-tuning."""
     args = parse_args()
+    if args.require_gpu and "vit" in args.models and not torch.cuda.is_available():
+        raise RuntimeError("PyTorch cannot see a CUDA GPU; ViT training cannot use the GPU.")
+    if "cnn" in args.models:
+        _configure_tensorflow_gpu(require_gpu=args.require_gpu)
     Config.init_app()
     prepare_inputs_from_zips()
     roots = [
-        Config.ARTIFACTS_DIR / "datasets" / "archive (4)",
-        Config.ARTIFACTS_DIR / "datasets" / "archive (5)",
+        Config.ARTIFACTS_DIR / "dataset" / "archive (4)",
+        Config.ARTIFACTS_DIR / "dataset" / "archive (5)",
     ]
     train_df, val_df, test_df = collect_and_split_dataset(
         roots, max_per_class=args.max_per_class, seed=Config.RANDOM_SEED

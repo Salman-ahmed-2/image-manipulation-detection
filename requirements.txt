@@ -5,7 +5,7 @@ gunicorn>=21.2.0
 streamlit>=1.32.0
 
 # Deep Learning & Neural Models
-tensorflow>=2.15.0
+tensorflow[and-cuda]>=2.15.0
 torch>=2.2.0
 transformers>=4.39.3,<5
 

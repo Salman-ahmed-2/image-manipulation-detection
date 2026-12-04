@@ -281,6 +281,11 @@ class Config:
     MODEL_PATH_MANIPULATION_CNN: Path = (
         MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_v3.keras"
     )
+    MODEL_PATH_MANIPULATION_CNN_V2: Path = (
+        MANIPULATION_MODEL_DIR.parent
+        / "casia_cnn_v2"
+        / "casia_manipulation_cnn_imd2020_finetuned_best.keras"
+    )
     MANIPULATION_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
     MANIPULATION_TARGET_SIZE: Tuple[int, int] = (224, 224)
     MANIPULATION_NORMALIZATION_MODE: str = "standard"
