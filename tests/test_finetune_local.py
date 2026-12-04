@@ -120,3 +120,39 @@ def test_configure_tensorflow_gpu_fails_when_gpu_is_required(
 
     with pytest.raises(RuntimeError, match="TensorFlow cannot see a GPU"):
         finetune_local._configure_tensorflow_gpu(require_gpu=True)
+
+
+def test_prepare_inputs_supports_plural_datasets_dir_and_partial_vit_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    artifacts_dir = tmp_path / "artifacts"
+    datasets_dir = artifacts_dir / "datasets"
+    datasets_dir.mkdir(parents=True)
+    vit_dir = artifacts_dir / "cifake" / "ai_vs_real_artifact_v7" / "huggingface_vit"
+    vit_dir.mkdir(parents=True)
+    (vit_dir / "config.json").write_text("{}", encoding="utf-8")
+
+    with ZipFile(datasets_dir / "ai_vs_real_vit_artifact_v7.zip", "w") as archive:
+        archive.writestr("huggingface_vit/config.json", "{}")
+        archive.writestr("huggingface_vit/model.safetensors", "weights")
+
+    monkeypatch.setattr(Config, "ARTIFACTS_DIR", artifacts_dir)
+    monkeypatch.setattr(Config, "HUGGINGFACE_FINETUNED_MODEL_DIR", vit_dir)
+    monkeypatch.setattr(
+        Config,
+        "MANIPULATION_MODEL_DIR",
+        artifacts_dir / "manipulation" / "casia_cnn_v3",
+    )
+    monkeypatch.setattr(
+        Config,
+        "MODEL_PATH_MANIPULATION_CNN_V2",
+        artifacts_dir
+        / "manipulation"
+        / "casia_cnn_v2"
+        / "casia_manipulation_cnn_imd2020_finetuned_best.keras",
+    )
+
+    resolved = finetune_local.prepare_inputs_from_zips()
+
+    assert resolved == datasets_dir
+    assert (vit_dir / "model.safetensors").read_text(encoding="utf-8") == "weights"

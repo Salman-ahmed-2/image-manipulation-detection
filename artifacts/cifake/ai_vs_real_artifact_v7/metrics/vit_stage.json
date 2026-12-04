@@ -1,0 +1,19 @@
+{
+  "split_signature": "8c62e8fce68a151715ea1eb51bacd34a41995ce717c5c38f9742e50b7b568ff7",
+  "training_config_signature": "bdcc2e2aeba6ad2fca2ba0aad6151b62630ce4018e984d03efeb8a5af359006a",
+  "validation_source_groups": [
+    "cycle_gan_0",
+    "cycle_gan_1",
+    "gansformer",
+    "lsun",
+    "stable_diffusion",
+    "stylegan2"
+  ],
+  "starting_checkpoint": "/content/previous_v3_outputs/huggingface_vit",
+  "best_validation_balanced_accuracy_at_0_5": 0.7202999999999999,
+  "best_validation_loss": 1.4937373554706574,
+  "selected_threshold_from_validation": 0.9843964576721191,
+  "validation_threshold_selection_metric": "maximum balanced accuracy; ties nearest 0.5",
+  "completed_epochs": 2,
+  "resume_enabled": true
+}

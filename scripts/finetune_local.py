@@ -540,16 +540,31 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def prepare_inputs_from_zips() -> None:
-    """Extract dataset and base-model ZIPs from ``artifacts/dataset/`` if needed."""
-    datasets_dir = Config.ARTIFACTS_DIR / "dataset"
+def _resolve_datasets_dir() -> Path:
+    """Resolve the directory holding local dataset and base-model ZIPs."""
+    singular = Config.ARTIFACTS_DIR / "dataset"
+    plural = Config.ARTIFACTS_DIR / "datasets"
+    expected = (
+        "archive (4).zip",
+        "archive (5).zip",
+        "archive (4)",
+        "archive (5)",
+        "ai_vs_real_vit_artifact_v7.zip",
+        "casia_cnn_v2.zip",
+    )
+    if singular.exists() and any((singular / name).exists() for name in expected):
+        return singular
+    if plural.exists():
+        return plural
+    return singular
+
+
+def prepare_inputs_from_zips(datasets_dir: Optional[Path] = None) -> Path:
+    """Extract dataset and base-model ZIPs from ``artifacts/datasets/`` or ``dataset/``."""
+    resolved_dir = datasets_dir or _resolve_datasets_dir()
     extractions = (
-        (datasets_dir / "archive (4).zip", datasets_dir / "archive (4)"),
-        (datasets_dir / "archive (5).zip", datasets_dir / "archive (5)"),
-        (
-            datasets_dir / "ai_vs_real_vit_artifact_v7.zip",
-            Config.HUGGINGFACE_FINETUNED_MODEL_DIR.parent,
-        ),
+        (resolved_dir / "archive (4).zip", resolved_dir / "archive (4)"),
+        (resolved_dir / "archive (5).zip", resolved_dir / "archive (5)"),
     )
     for zip_path, dest_dir in extractions:
         if zip_path.exists() and not dest_dir.exists():
@@ -557,22 +572,27 @@ def prepare_inputs_from_zips() -> None:
             dest_dir.mkdir(parents=True, exist_ok=True)
             with zipfile.ZipFile(zip_path, "r") as zf:
                 zf.extractall(dest_dir)
-    if (
-        (datasets_dir / "ai_vs_real_vit_artifact_v7.zip").exists()
-        and not Config.HUGGINGFACE_FINETUNED_MODEL_DIR.exists()
+
+    vit_zip = resolved_dir / "ai_vs_real_vit_artifact_v7.zip"
+    vit_has_weights = (
+        (Config.HUGGINGFACE_FINETUNED_MODEL_DIR / "model.safetensors").exists()
+        or (Config.HUGGINGFACE_FINETUNED_MODEL_DIR / "pytorch_model.bin").exists()
+    )
+    if vit_zip.exists() and (
+        not Config.HUGGINGFACE_FINETUNED_MODEL_DIR.exists() or not vit_has_weights
     ):
         logger.info("Extracting ViT v7 weights from ZIP...")
         Config.HUGGINGFACE_FINETUNED_MODEL_DIR.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(datasets_dir / "ai_vs_real_vit_artifact_v7.zip", "r") as zf:
+        with zipfile.ZipFile(vit_zip, "r") as zf:
             zf.extractall(Config.HUGGINGFACE_FINETUNED_MODEL_DIR.parent)
-    if (
-        (datasets_dir / "casia_cnn_v2.zip").exists()
-        and not Config.MODEL_PATH_MANIPULATION_CNN_V2.exists()
-    ):
+
+    cnn_zip = resolved_dir / "casia_cnn_v2.zip"
+    if cnn_zip.exists() and not Config.MODEL_PATH_MANIPULATION_CNN_V2.exists():
         logger.info("Extracting CNN v2 weights from ZIP...")
         Config.MANIPULATION_MODEL_DIR.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(datasets_dir / "casia_cnn_v2.zip", "r") as zf:
+        with zipfile.ZipFile(cnn_zip, "r") as zf:
             zf.extractall(Config.MANIPULATION_MODEL_DIR.parent)
+    return resolved_dir
 
 
 def main() -> None:
@@ -583,10 +603,10 @@ def main() -> None:
     if "cnn" in args.models:
         _configure_tensorflow_gpu(require_gpu=args.require_gpu)
     Config.init_app()
-    prepare_inputs_from_zips()
+    datasets_dir = prepare_inputs_from_zips()
     roots = [
-        Config.ARTIFACTS_DIR / "dataset" / "archive (4)",
-        Config.ARTIFACTS_DIR / "dataset" / "archive (5)",
+        datasets_dir / "archive (4)",
+        datasets_dir / "archive (5)",
     ]
     train_df, val_df, test_df = collect_and_split_dataset(
         roots, max_per_class=args.max_per_class, seed=Config.RANDOM_SEED

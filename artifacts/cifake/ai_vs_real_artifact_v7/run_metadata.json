@@ -1,0 +1,1467 @@
+{
+  "dataset_name": "ArtiFact: A Large-Scale Dataset with Artificial and Factual Images",
+  "dataset_url": "https://www.kaggle.com/datasets/awsaf49/artifact-dataset",
+  "dataset_reference": "awsaf49/artifact-dataset/1",
+  "published_size_bytes": 31576130386,
+  "authors_repository": "https://github.com/awsaf49/artifact",
+  "paper": "https://arxiv.org/abs/2302.11970",
+  "license_note": "Kaggle labels this dataset Other (specified in description). Upstream terms vary by source/generator; review the authors' source license table before use or redistribution.",
+  "label_mapping": {
+    "real": 0,
+    "fake": 1
+  },
+  "label_field": "metadata.csv target",
+  "source_group_policy": "One metadata parent folder per source/generator; groups are disjoint across splits.",
+  "source_groups_by_split": {
+    "train": [
+      "afhq",
+      "big_gan",
+      "celebahq",
+      "cips",
+      "ddpm",
+      "denoising_diffusion_gan",
+      "diffusion_gan",
+      "face_synthetics",
+      "ffhq",
+      "gau_gan",
+      "generative_inpainting",
+      "imagenet",
+      "lama",
+      "landscape",
+      "latent_diffusion",
+      "mat",
+      "palette",
+      "pro_gan_0",
+      "pro_gan_1",
+      "sfhq",
+      "stylegan1",
+      "stylegan3",
+      "taming_transformer"
+    ],
+    "validation": [
+      "cycle_gan_0",
+      "cycle_gan_1",
+      "gansformer",
+      "lsun",
+      "stable_diffusion",
+      "stylegan2"
+    ],
+    "test": [
+      "coco",
+      "glide",
+      "metfaces",
+      "projected_gan",
+      "star_gan",
+      "vq_diffusion"
+    ]
+  },
+  "source_group_counts_by_label": {
+    "0": {
+      "afhq": 31933,
+      "celebahq": 30000,
+      "coco": 163846,
+      "cycle_gan_0": 7605,
+      "ffhq": 70000,
+      "imagenet": 96788,
+      "landscape": 4318,
+      "lsun": 539163,
+      "metfaces": 1336,
+      "pro_gan_0": 20000
+    },
+    "1": {
+      "big_gan": 10000,
+      "cips": 11200,
+      "cycle_gan_1": 7605,
+      "ddpm": 896,
+      "denoising_diffusion_gan": 10000,
+      "diffusion_gan": 15507,
+      "face_synthetics": 10000,
+      "gansformer": 10000,
+      "gau_gan": 7000,
+      "generative_inpainting": 22000,
+      "glide": 20903,
+      "lama": 24705,
+      "latent_diffusion": 20000,
+      "mat": 60000,
+      "palette": 6000,
+      "pro_gan_1": 20000,
+      "projected_gan": 12000,
+      "sfhq": 10000,
+      "stable_diffusion": 21444,
+      "star_gan": 9995,
+      "stylegan1": 10000,
+      "stylegan2": 1000000,
+      "stylegan3": 97494,
+      "taming_transformer": 105000,
+      "vq_diffusion": 10000
+    }
+  },
+  "seed": 42,
+  "requested_images_per_class": {
+    "train": 50000,
+    "validation": 5000,
+    "test": 5000
+  },
+  "actual_counts": {
+    "train": {
+      "1": 50000,
+      "0": 49998
+    },
+    "validation": {
+      "1": 5000,
+      "0": 5000
+    },
+    "test": {
+      "1": 5000,
+      "0": 5000
+    }
+  },
+  "sources_by_split": {
+    "train": {
+      "imagenet": 9137,
+      "ffhq": 9137,
+      "celebahq": 9137,
+      "afhq": 9137,
+      "pro_gan_0": 9134,
+      "landscape": 4316,
+      "stylegan1": 3069,
+      "big_gan": 3069,
+      "mat": 3069,
+      "latent_diffusion": 3069,
+      "lama": 3069,
+      "palette": 3069,
+      "cips": 3069,
+      "taming_transformer": 3069,
+      "pro_gan_1": 3069,
+      "denoising_diffusion_gan": 3069,
+      "diffusion_gan": 3069,
+      "gau_gan": 3069,
+      "sfhq": 3069,
+      "stylegan3": 3069,
+      "face_synthetics": 3069,
+      "generative_inpainting": 3069,
+      "ddpm": 896
+    },
+    "validation": {
+      "lsun": 2500,
+      "cycle_gan_0": 2500,
+      "gansformer": 1250,
+      "cycle_gan_1": 1250,
+      "stylegan2": 1250,
+      "stable_diffusion": 1250
+    },
+    "test": {
+      "coco": 3664,
+      "metfaces": 1336,
+      "projected_gan": 1250,
+      "glide": 1250,
+      "vq_diffusion": 1250,
+      "star_gan": 1250
+    }
+  },
+  "split_signature_sha256": "8c62e8fce68a151715ea1eb51bacd34a41995ce717c5c38f9742e50b7b568ff7",
+  "training_config_signature": "bdcc2e2aeba6ad2fca2ba0aad6151b62630ce4018e984d03efeb8a5af359006a",
+  "run_signature": "8c62e8fce68a1517-bdcc2e2a",
+  "exact_and_perceptual_duplicate_counts": {
+    "perceptual_train": 99,
+    "perceptual_validation": 11,
+    "perceptual_test": 3
+  },
+  "unreadable_counts": {},
+  "ignored_metadata_files": [],
+  "excluded_samples": [
+    {
+      "path": "afhq/afhq/afhq_v2/train/dog/img023933.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/dog/img006451.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/dog/img006589.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/dog/img024070.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/dog/img025216.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/dog/img007746.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/dog/img026882.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/dog/img009434.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/cat/img003754.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/cat/img021287.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/dog/img009555.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/dog/img027003.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img013821.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img031170.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/cat/img021513.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/cat/img003985.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/cat/img000084.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/cat/img017678.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/wild/img027712.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/wild/img010267.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/wild/img028263.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/wild/img010824.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/dog/img027079.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/dog/img009631.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img011642.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img028987.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/wild/img031187.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/wild/img013843.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img014502.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img031809.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img011557.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img028974.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/dog/img009809.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/dog/img027257.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img014415.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img031732.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/cat/img001173.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/cat/img003277.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/cat/img003461.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/cat/img021001.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/val/dog/img015417.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/test/dog/img016904.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/cat/img000570.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/cat/img018154.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/cat/img019492.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/cat/img021887.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/dog/img027064.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/dog/img009616.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/dog/img023665.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/dog/img006173.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq_v2/train/cat/img022240.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq/afhq/train/cat/img004722.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/dog/img006632.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/dog/img024113.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img010757.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img028197.jpg"
+    },
+    {
+      "path": "afhq/afhq/afhq/afhq/train/wild/img011478.jpg",
+      "source_group": "afhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "afhq/afhq/afhq_v2/train/wild/img028896.jpg"
+    },
+    {
+      "path": "celebahq/celebahq/data1024x1024/img005502.jpg",
+      "source_group": "celebahq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img025261.jpg"
+    },
+    {
+      "path": "ffhq/ffhq/images/img021879.jpg",
+      "source_group": "ffhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img001935.jpg"
+    },
+    {
+      "path": "ffhq/ffhq/images/img045126.jpg",
+      "source_group": "ffhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img011184.jpg"
+    },
+    {
+      "path": "ffhq/ffhq/images/img064223.jpg",
+      "source_group": "ffhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img002667.jpg"
+    },
+    {
+      "path": "landscape/landscape/images/img000262.jpg",
+      "source_group": "landscape",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "landscape/landscape/images/img000292.jpg"
+    },
+    {
+      "path": "landscape/landscape/images/img000197.jpg",
+      "source_group": "landscape",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "landscape/landscape/images/img000292.jpg"
+    },
+    {
+      "path": "pro_gan/pro/airplane/0_real/img000346.jpg",
+      "source_group": "pro_gan_0",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "pro_gan/pro/sofa/0_real/img034811.jpg"
+    },
+    {
+      "path": "cips/cips/cips-ffhq/img000809.jpg",
+      "source_group": "cips",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img003452.jpg"
+    },
+    {
+      "path": "cips/cips/cips-ffhq/img003461.jpg",
+      "source_group": "cips",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img004757.jpg"
+    },
+    {
+      "path": "cips/cips/cips-ffhq/img001693.jpg",
+      "source_group": "cips",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img029521.jpg"
+    },
+    {
+      "path": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img005180.jpg",
+      "source_group": "denoising_diffusion_gan",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img009388.jpg"
+    },
+    {
+      "path": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img007163.jpg",
+      "source_group": "denoising_diffusion_gan",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img003087.jpg"
+    },
+    {
+      "path": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img005190.jpg",
+      "source_group": "denoising_diffusion_gan",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img001590.jpg"
+    },
+    {
+      "path": "diffusion_gan/diff/ffhq-data/Diffusion-StyleGAN2-DiffAug-FFHQ/img002380.jpg",
+      "source_group": "diffusion_gan",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img003579.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDilated/img005205.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img014704.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaFourier/img009789.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img003901.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/places/lamaDilated/img015693.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/places/bigLama/img012129.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDeep/img001127.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img006530.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/places/lamaDilated/img014153.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/places/bigLama/img010589.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDeep/img003154.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/celeb/lamaDilated/img006637.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaFourier/img007150.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/celeb/lamaDeep/img000184.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDilated/img004729.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img001382.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDilated/img004140.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img004951.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDilated/img003927.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img028677.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/places/lamaRegular/img023941.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/places/lamaDilated/img016813.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaFourier/img008212.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img009368.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDilated/img006654.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img001732.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/places/lamaDilated/img014975.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/places/lamaRegular/img022103.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaFourier/img009069.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img014690.jpg"
+    },
+    {
+      "path": "lama/lama/lama-dataset/celeb/lamaDilated/img004840.jpg",
+      "source_group": "lama",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/celeb/lamaFourier/img008323.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img005680.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img004120.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img014044.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img027088.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img020126.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img009355.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img023479.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "ffhq/ffhq/images/img064308.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img027010.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "diffusion_gan/diff/ffhq-data/Diffusion-StyleGAN2-ADA-FFHQ/img000904.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img003817.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img012860.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img007421.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img028925.jpg"
+    },
+    {
+      "path": "mat/mat/celebahq/img025895.jpg",
+      "source_group": "mat",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img028174.jpg"
+    },
+    {
+      "path": "palette/palette/images/img004012.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img021434.jpg"
+    },
+    {
+      "path": "palette/palette/images/img004243.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img003073.jpg"
+    },
+    {
+      "path": "palette/palette/images/img004772.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "diffusion_gan/diff/ffhq-data/Diffusion-StyleGAN2-FFHQ/img003962.jpg"
+    },
+    {
+      "path": "palette/palette/images/img001401.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img004716.jpg"
+    },
+    {
+      "path": "palette/palette/images/img005728.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img002586.jpg"
+    },
+    {
+      "path": "palette/palette/images/img001132.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/celeb/lamaFourier/img007573.jpg"
+    },
+    {
+      "path": "palette/palette/images/img005591.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img003846.jpg"
+    },
+    {
+      "path": "palette/palette/images/img000299.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img001280.jpg"
+    },
+    {
+      "path": "palette/palette/images/img005416.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "lama/lama/lama-dataset/celeb/lamaDilated/img004012.jpg"
+    },
+    {
+      "path": "palette/palette/images/img000203.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "mat/mat/celebahq/img000203.jpg"
+    },
+    {
+      "path": "palette/palette/images/img002170.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img011935.jpg"
+    },
+    {
+      "path": "palette/palette/images/img002105.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img010627.jpg"
+    },
+    {
+      "path": "palette/palette/images/img004871.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img027869.jpg"
+    },
+    {
+      "path": "palette/palette/images/img004659.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img002661.jpg"
+    },
+    {
+      "path": "palette/palette/images/img002405.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img006530.jpg"
+    },
+    {
+      "path": "palette/palette/images/img005227.jpg",
+      "source_group": "palette",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "mat/mat/celebahq/img004227.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part1/img001815.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img003992.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part1/img003481.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img003536.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part2/img008101.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "denoising_diffusion_gan/dgd/denoising-diffusion-gan-data/img004463.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part2/img007551.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "sfhq/sfhq/images/part1/img000328.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part1/img003917.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "mat/mat/celebahq/img017265.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part2/img005428.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "sfhq/sfhq/images/part1/img000004.jpg"
+    },
+    {
+      "path": "sfhq/sfhq/images/part1/img001588.jpg",
+      "source_group": "sfhq",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "ffhq/ffhq/images/img017999.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-5/1m_faces_61__75/1m_faces_75/img005934.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "sfhq/sfhq/images/part1/img004211.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-5/1m_faces_61__75/1m_faces_67/img005191.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img003957.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-6/1m_faces_76__90/1m_faces_82/img006681.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img003086.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-6/1m_faces_76__90/1m_faces_83/img006749.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img002930.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-6/1m_faces_76__90/1m_faces_77/img006168.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img027289.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-5/1m_faces_61__75/1m_faces_63/img004721.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img008239.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-5/1m_faces_61__75/1m_faces_66/img005041.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "celebahq/celebahq/data1024x1024/img005293.jpg"
+    },
+    {
+      "path": "stylegan1/sg1/1-million-fake-faces-3/1m_faces_31__45/1m_faces_42/img002693.jpg",
+      "source_group": "stylegan1",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img001528.jpg"
+    },
+    {
+      "path": "taming_transformer/tt-ffhq/ffhq_k300_p1.0_fid9.6/img040988.jpg",
+      "source_group": "taming_transformer",
+      "split": "train",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "diffusion_gan/diff/ffhq-data/Diffusion-StyleGAN2-ADA-FFHQ/img000904.jpg"
+    },
+    {
+      "path": "cycle_gan/st/photo2monet/img013317.jpg",
+      "source_group": "cycle_gan_0",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "cips/cips/cips-landscape/img002187.jpg"
+    },
+    {
+      "path": "cycle_gan/st/monet2photo/img009661.jpg",
+      "source_group": "cycle_gan_1",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "cycle_gan/st/monet2photo/img009662.jpg"
+    },
+    {
+      "path": "cycle_gan/st/horse2zebra/img001228.jpg",
+      "source_group": "cycle_gan_1",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate_with_label_conflict",
+      "duplicate_of": "cycle_gan/st/horse2zebra/img001229.jpg"
+    },
+    {
+      "path": "gansformer/gf/ffhq_images/img009454.jpg",
+      "source_group": "gansformer",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "sfhq/sfhq/images/part1/img004585.jpg"
+    },
+    {
+      "path": "stable_diffusion/stable/images/img002031.jpg",
+      "source_group": "stable_diffusion",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stable_diffusion/stable/images/img009865.jpg"
+    },
+    {
+      "path": "stable_diffusion/stable/images/img010977.jpg",
+      "source_group": "stable_diffusion",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stable_diffusion/stable/images/img009865.jpg"
+    },
+    {
+      "path": "stable_diffusion/stable/images/img003762.jpg",
+      "source_group": "stable_diffusion",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stable_diffusion/stable/images/img009865.jpg"
+    },
+    {
+      "path": "stable_diffusion/stable/images/img016581.jpg",
+      "source_group": "stable_diffusion",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stable_diffusion/stable/images/img009865.jpg"
+    },
+    {
+      "path": "stable_diffusion/stable/images/img002785.jpg",
+      "source_group": "stable_diffusion",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stable_diffusion/stable/images/img009865.jpg"
+    },
+    {
+      "path": "stable_diffusion/stable/images/img015069.jpg",
+      "source_group": "stable_diffusion",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stable_diffusion/stable/images/img009865.jpg"
+    },
+    {
+      "path": "stylegan2/ffhq-part1/ffhq-1024x1024/stylegan2-config-f-psi-0.5/012000/img012148.jpg",
+      "source_group": "stylegan2",
+      "split": "validation",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "cips/cips/cips-ffhq/img003415.jpg"
+    },
+    {
+      "path": "star_gan/star/stargan/Black_Hair/img000821.jpg",
+      "source_group": "star_gan",
+      "split": "test",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "star_gan/star/stargan/Brown_Hair/img004819.jpg"
+    },
+    {
+      "path": "star_gan/star/stargan/Young/img008357.jpg",
+      "source_group": "star_gan",
+      "split": "test",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "star_gan/star/stargan/Male/img006358.jpg"
+    },
+    {
+      "path": "star_gan/star/stargan/Young/img008857.jpg",
+      "source_group": "star_gan",
+      "split": "test",
+      "reason": "perceptual_near_duplicate",
+      "duplicate_of": "stylegan3/sg3/stylegan3-r-metfaces-1024x1024/img005368.jpg"
+    }
+  ],
+  "near_duplicate_method": "ImageHash pHash; Hamming distance <= 4",
+  "pixel_input_only": true,
+  "model": "Fine-tuned Hugging Face ViT",
+  "starting_checkpoint_archive": "ai_vs_real_genimage_outputs_v3.zip",
+  "starting_checkpoint_sha256": "da1f382ccdea5527f498d366196ca66039b4e13696ce68ccc058cefc48ef70f6",
+  "training_source_groups": [
+    "afhq",
+    "big_gan",
+    "celebahq",
+    "cips",
+    "ddpm",
+    "denoising_diffusion_gan",
+    "diffusion_gan",
+    "face_synthetics",
+    "ffhq",
+    "gau_gan",
+    "generative_inpainting",
+    "imagenet",
+    "lama",
+    "landscape",
+    "latent_diffusion",
+    "mat",
+    "palette",
+    "pro_gan_0",
+    "pro_gan_1",
+    "sfhq",
+    "stylegan1",
+    "stylegan3",
+    "taming_transformer"
+  ],
+  "source_group_split_policy": "One metadata parent folder per source/generator; groups are disjoint across splits.",
+  "validation_source_groups": [
+    "cycle_gan_0",
+    "cycle_gan_1",
+    "gansformer",
+    "lsun",
+    "stable_diffusion",
+    "stylegan2"
+  ],
+  "held_out_test_source_groups": [
+    "coco",
+    "glide",
+    "metfaces",
+    "projected_gan",
+    "star_gan",
+    "vq_diffusion"
+  ],
+  "training_hyperparameters": {
+    "epochs_max": 5,
+    "batch_size": 16,
+    "gradient_accumulation_steps": 2,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "early_stopping_patience": 2,
+    "device": "Tesla T4"
+  },
+  "checkpoint_selection": {
+    "split_signature": "8c62e8fce68a151715ea1eb51bacd34a41995ce717c5c38f9742e50b7b568ff7",
+    "training_config_signature": "bdcc2e2aeba6ad2fca2ba0aad6151b62630ce4018e984d03efeb8a5af359006a",
+    "validation_source_groups": [
+      "cycle_gan_0",
+      "cycle_gan_1",
+      "gansformer",
+      "lsun",
+      "stable_diffusion",
+      "stylegan2"
+    ],
+    "starting_checkpoint": "/content/previous_v3_outputs/huggingface_vit",
+    "best_validation_balanced_accuracy_at_0_5": 0.7202999999999999,
+    "best_validation_loss": 1.4937373554706574,
+    "selected_threshold_from_validation": 0.9843964576721191,
+    "validation_threshold_selection_metric": "maximum balanced accuracy; ties nearest 0.5",
+    "completed_epochs": 2,
+    "resume_enabled": true
+  },
+  "training_config": {
+    "model": "Hugging Face ViT",
+    "dataset": "awsaf49/artifact-dataset/1",
+    "starting_checkpoint": "ai_vs_real_genimage_outputs_v3.zip",
+    "starting_checkpoint_sha256": "da1f382ccdea5527f498d366196ca66039b4e13696ce68ccc058cefc48ef70f6",
+    "seed": 42,
+    "train_per_class": 50000,
+    "validation_per_class": 5000,
+    "test_per_class": 5000,
+    "epochs": 5,
+    "batch_size": 16,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "gradient_accumulation_steps": 2,
+    "max_grad_norm": 1.0,
+    "early_stopping_patience": 2,
+    "mixed_precision": true,
+    "source_groups_by_split": {
+      "train": [
+        "afhq",
+        "big_gan",
+        "celebahq",
+        "cips",
+        "ddpm",
+        "denoising_diffusion_gan",
+        "diffusion_gan",
+        "face_synthetics",
+        "ffhq",
+        "gau_gan",
+        "generative_inpainting",
+        "imagenet",
+        "lama",
+        "landscape",
+        "latent_diffusion",
+        "mat",
+        "palette",
+        "pro_gan_0",
+        "pro_gan_1",
+        "sfhq",
+        "stylegan1",
+        "stylegan3",
+        "taming_transformer"
+      ],
+      "validation": [
+        "cycle_gan_0",
+        "cycle_gan_1",
+        "gansformer",
+        "lsun",
+        "stable_diffusion",
+        "stylegan2"
+      ],
+      "test": [
+        "coco",
+        "glide",
+        "metfaces",
+        "projected_gan",
+        "star_gan",
+        "vq_diffusion"
+      ]
+    }
+  },
+  "test_results": {
+    "model": "Fine-tuned Hugging Face ViT only",
+    "test_source_groups": [
+      "coco",
+      "glide",
+      "metfaces",
+      "projected_gan",
+      "star_gan",
+      "vq_diffusion"
+    ],
+    "test_metrics": {
+      "n": 10000,
+      "real_count": 5000,
+      "ai_generated_count": 5000,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.7499,
+      "balanced_accuracy": 0.7499,
+      "precision_ai": 0.7451442024720424,
+      "recall_ai": 0.7596,
+      "f1_ai": 0.7523026641576706,
+      "roc_auc": 0.81822432,
+      "confusion_matrix_real_ai": [
+        [
+          3701,
+          1299
+        ],
+        [
+          1202,
+          3798
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 0.7548439730777076,
+          "recall": 0.7402,
+          "f1-score": 0.7474502675956781,
+          "support": 5000.0
+        },
+        "ai_generated": {
+          "precision": 0.7451442024720424,
+          "recall": 0.7596,
+          "f1-score": 0.7523026641576706,
+          "support": 5000.0
+        },
+        "accuracy": 0.7499,
+        "macro avg": {
+          "precision": 0.749994087774875,
+          "recall": 0.7499,
+          "f1-score": 0.7498764658766743,
+          "support": 10000.0
+        },
+        "weighted avg": {
+          "precision": 0.749994087774875,
+          "recall": 0.7499,
+          "f1-score": 0.7498764658766743,
+          "support": 10000.0
+        }
+      }
+    },
+    "per_source_group_metrics": {
+      "coco": {
+        "n": 3664,
+        "real_count": 3664,
+        "ai_generated_count": 0,
+        "threshold_from_validation": 0.9843964576721191,
+        "accuracy": 0.8973799126637555,
+        "balanced_accuracy": 0.8973799126637555,
+        "precision_ai": 0.0,
+        "recall_ai": 0.0,
+        "f1_ai": 0.0,
+        "roc_auc": null,
+        "confusion_matrix_real_ai": [
+          [
+            3288,
+            376
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "per_class": {
+          "real": {
+            "precision": 1.0,
+            "recall": 0.8973799126637555,
+            "f1-score": 0.9459148446490219,
+            "support": 3664.0
+          },
+          "ai_generated": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "accuracy": 0.8973799126637555,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.44868995633187775,
+            "f1-score": 0.47295742232451093,
+            "support": 3664.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 0.8973799126637555,
+            "f1-score": 0.9459148446490219,
+            "support": 3664.0
+          }
+        }
+      },
+      "glide": {
+        "n": 1250,
+        "real_count": 0,
+        "ai_generated_count": 1250,
+        "threshold_from_validation": 0.9843964576721191,
+        "accuracy": 0.604,
+        "balanced_accuracy": 0.604,
+        "precision_ai": 1.0,
+        "recall_ai": 0.604,
+        "f1_ai": 0.7531172069825436,
+        "roc_auc": null,
+        "confusion_matrix_real_ai": [
+          [
+            0,
+            0
+          ],
+          [
+            495,
+            755
+          ]
+        ],
+        "per_class": {
+          "real": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "ai_generated": {
+            "precision": 1.0,
+            "recall": 0.604,
+            "f1-score": 0.7531172069825436,
+            "support": 1250.0
+          },
+          "accuracy": 0.604,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.302,
+            "f1-score": 0.3765586034912718,
+            "support": 1250.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 0.604,
+            "f1-score": 0.7531172069825436,
+            "support": 1250.0
+          }
+        }
+      },
+      "metfaces": {
+        "n": 1336,
+        "real_count": 1336,
+        "ai_generated_count": 0,
+        "threshold_from_validation": 0.9843964576721191,
+        "accuracy": 0.3091317365269461,
+        "balanced_accuracy": 0.3091317365269461,
+        "precision_ai": 0.0,
+        "recall_ai": 0.0,
+        "f1_ai": 0.0,
+        "roc_auc": null,
+        "confusion_matrix_real_ai": [
+          [
+            413,
+            923
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "per_class": {
+          "real": {
+            "precision": 1.0,
+            "recall": 0.3091317365269461,
+            "f1-score": 0.4722698684962836,
+            "support": 1336.0
+          },
+          "ai_generated": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "accuracy": 0.3091317365269461,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.15456586826347304,
+            "f1-score": 0.2361349342481418,
+            "support": 1336.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 0.3091317365269461,
+            "f1-score": 0.4722698684962836,
+            "support": 1336.0
+          }
+        }
+      },
+      "projected_gan": {
+        "n": 1250,
+        "real_count": 0,
+        "ai_generated_count": 1250,
+        "threshold_from_validation": 0.9843964576721191,
+        "accuracy": 0.7232,
+        "balanced_accuracy": 0.7232,
+        "precision_ai": 1.0,
+        "recall_ai": 0.7232,
+        "f1_ai": 0.8393686165273909,
+        "roc_auc": null,
+        "confusion_matrix_real_ai": [
+          [
+            0,
+            0
+          ],
+          [
+            346,
+            904
+          ]
+        ],
+        "per_class": {
+          "real": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "ai_generated": {
+            "precision": 1.0,
+            "recall": 0.7232,
+            "f1-score": 0.8393686165273909,
+            "support": 1250.0
+          },
+          "accuracy": 0.7232,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.3616,
+            "f1-score": 0.41968430826369546,
+            "support": 1250.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 0.7232,
+            "f1-score": 0.839368616527391,
+            "support": 1250.0
+          }
+        }
+      },
+      "star_gan": {
+        "n": 1250,
+        "real_count": 0,
+        "ai_generated_count": 1250,
+        "threshold_from_validation": 0.9843964576721191,
+        "accuracy": 0.9968,
+        "balanced_accuracy": 0.9968,
+        "precision_ai": 1.0,
+        "recall_ai": 0.9968,
+        "f1_ai": 0.9983974358974359,
+        "roc_auc": null,
+        "confusion_matrix_real_ai": [
+          [
+            0,
+            0
+          ],
+          [
+            4,
+            1246
+          ]
+        ],
+        "per_class": {
+          "real": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "ai_generated": {
+            "precision": 1.0,
+            "recall": 0.9968,
+            "f1-score": 0.9983974358974359,
+            "support": 1250.0
+          },
+          "accuracy": 0.9968,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.4984,
+            "f1-score": 0.49919871794871795,
+            "support": 1250.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 0.9968,
+            "f1-score": 0.9983974358974359,
+            "support": 1250.0
+          }
+        }
+      },
+      "vq_diffusion": {
+        "n": 1250,
+        "real_count": 0,
+        "ai_generated_count": 1250,
+        "threshold_from_validation": 0.9843964576721191,
+        "accuracy": 0.7144,
+        "balanced_accuracy": 0.7144,
+        "precision_ai": 1.0,
+        "recall_ai": 0.7144,
+        "f1_ai": 0.8334111059262715,
+        "roc_auc": null,
+        "confusion_matrix_real_ai": [
+          [
+            0,
+            0
+          ],
+          [
+            357,
+            893
+          ]
+        ],
+        "per_class": {
+          "real": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1-score": 0.0,
+            "support": 0.0
+          },
+          "ai_generated": {
+            "precision": 1.0,
+            "recall": 0.7144,
+            "f1-score": 0.8334111059262715,
+            "support": 1250.0
+          },
+          "accuracy": 0.7144,
+          "macro avg": {
+            "precision": 0.5,
+            "recall": 0.3572,
+            "f1-score": 0.4167055529631358,
+            "support": 1250.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 0.7144,
+            "f1-score": 0.8334111059262715,
+            "support": 1250.0
+          }
+        }
+      }
+    },
+    "selected_threshold": 0.9843964576721191,
+    "threshold_selection_source_groups": [
+      "cycle_gan_0",
+      "cycle_gan_1",
+      "gansformer",
+      "lsun",
+      "stable_diffusion",
+      "stylegan2"
+    ],
+    "interpretation": "This is performance on the named held-out ArtiFact source groups only; it is not evidence of 90% generalization to arbitrary images or unseen generators. Test results were not used for checkpoint, threshold, or hyperparameter selection."
+  }
+}

@@ -1,0 +1,366 @@
+{
+  "model": "Fine-tuned Hugging Face ViT only",
+  "test_source_groups": [
+    "coco",
+    "glide",
+    "metfaces",
+    "projected_gan",
+    "star_gan",
+    "vq_diffusion"
+  ],
+  "test_metrics": {
+    "n": 10000,
+    "real_count": 5000,
+    "ai_generated_count": 5000,
+    "threshold_from_validation": 0.9843964576721191,
+    "accuracy": 0.7499,
+    "balanced_accuracy": 0.7499,
+    "precision_ai": 0.7451442024720424,
+    "recall_ai": 0.7596,
+    "f1_ai": 0.7523026641576706,
+    "roc_auc": 0.81822432,
+    "confusion_matrix_real_ai": [
+      [
+        3701,
+        1299
+      ],
+      [
+        1202,
+        3798
+      ]
+    ],
+    "per_class": {
+      "real": {
+        "precision": 0.7548439730777076,
+        "recall": 0.7402,
+        "f1-score": 0.7474502675956781,
+        "support": 5000.0
+      },
+      "ai_generated": {
+        "precision": 0.7451442024720424,
+        "recall": 0.7596,
+        "f1-score": 0.7523026641576706,
+        "support": 5000.0
+      },
+      "accuracy": 0.7499,
+      "macro avg": {
+        "precision": 0.749994087774875,
+        "recall": 0.7499,
+        "f1-score": 0.7498764658766743,
+        "support": 10000.0
+      },
+      "weighted avg": {
+        "precision": 0.749994087774875,
+        "recall": 0.7499,
+        "f1-score": 0.7498764658766743,
+        "support": 10000.0
+      }
+    }
+  },
+  "per_source_group_metrics": {
+    "coco": {
+      "n": 3664,
+      "real_count": 3664,
+      "ai_generated_count": 0,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.8973799126637555,
+      "balanced_accuracy": 0.8973799126637555,
+      "precision_ai": 0.0,
+      "recall_ai": 0.0,
+      "f1_ai": 0.0,
+      "roc_auc": null,
+      "confusion_matrix_real_ai": [
+        [
+          3288,
+          376
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 1.0,
+          "recall": 0.8973799126637555,
+          "f1-score": 0.9459148446490219,
+          "support": 3664.0
+        },
+        "ai_generated": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "accuracy": 0.8973799126637555,
+        "macro avg": {
+          "precision": 0.5,
+          "recall": 0.44868995633187775,
+          "f1-score": 0.47295742232451093,
+          "support": 3664.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.8973799126637555,
+          "f1-score": 0.9459148446490219,
+          "support": 3664.0
+        }
+      }
+    },
+    "glide": {
+      "n": 1250,
+      "real_count": 0,
+      "ai_generated_count": 1250,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.604,
+      "balanced_accuracy": 0.604,
+      "precision_ai": 1.0,
+      "recall_ai": 0.604,
+      "f1_ai": 0.7531172069825436,
+      "roc_auc": null,
+      "confusion_matrix_real_ai": [
+        [
+          0,
+          0
+        ],
+        [
+          495,
+          755
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "ai_generated": {
+          "precision": 1.0,
+          "recall": 0.604,
+          "f1-score": 0.7531172069825436,
+          "support": 1250.0
+        },
+        "accuracy": 0.604,
+        "macro avg": {
+          "precision": 0.5,
+          "recall": 0.302,
+          "f1-score": 0.3765586034912718,
+          "support": 1250.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.604,
+          "f1-score": 0.7531172069825436,
+          "support": 1250.0
+        }
+      }
+    },
+    "metfaces": {
+      "n": 1336,
+      "real_count": 1336,
+      "ai_generated_count": 0,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.3091317365269461,
+      "balanced_accuracy": 0.3091317365269461,
+      "precision_ai": 0.0,
+      "recall_ai": 0.0,
+      "f1_ai": 0.0,
+      "roc_auc": null,
+      "confusion_matrix_real_ai": [
+        [
+          413,
+          923
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 1.0,
+          "recall": 0.3091317365269461,
+          "f1-score": 0.4722698684962836,
+          "support": 1336.0
+        },
+        "ai_generated": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "accuracy": 0.3091317365269461,
+        "macro avg": {
+          "precision": 0.5,
+          "recall": 0.15456586826347304,
+          "f1-score": 0.2361349342481418,
+          "support": 1336.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.3091317365269461,
+          "f1-score": 0.4722698684962836,
+          "support": 1336.0
+        }
+      }
+    },
+    "projected_gan": {
+      "n": 1250,
+      "real_count": 0,
+      "ai_generated_count": 1250,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.7232,
+      "balanced_accuracy": 0.7232,
+      "precision_ai": 1.0,
+      "recall_ai": 0.7232,
+      "f1_ai": 0.8393686165273909,
+      "roc_auc": null,
+      "confusion_matrix_real_ai": [
+        [
+          0,
+          0
+        ],
+        [
+          346,
+          904
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "ai_generated": {
+          "precision": 1.0,
+          "recall": 0.7232,
+          "f1-score": 0.8393686165273909,
+          "support": 1250.0
+        },
+        "accuracy": 0.7232,
+        "macro avg": {
+          "precision": 0.5,
+          "recall": 0.3616,
+          "f1-score": 0.41968430826369546,
+          "support": 1250.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.7232,
+          "f1-score": 0.839368616527391,
+          "support": 1250.0
+        }
+      }
+    },
+    "star_gan": {
+      "n": 1250,
+      "real_count": 0,
+      "ai_generated_count": 1250,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.9968,
+      "balanced_accuracy": 0.9968,
+      "precision_ai": 1.0,
+      "recall_ai": 0.9968,
+      "f1_ai": 0.9983974358974359,
+      "roc_auc": null,
+      "confusion_matrix_real_ai": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          1246
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "ai_generated": {
+          "precision": 1.0,
+          "recall": 0.9968,
+          "f1-score": 0.9983974358974359,
+          "support": 1250.0
+        },
+        "accuracy": 0.9968,
+        "macro avg": {
+          "precision": 0.5,
+          "recall": 0.4984,
+          "f1-score": 0.49919871794871795,
+          "support": 1250.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.9968,
+          "f1-score": 0.9983974358974359,
+          "support": 1250.0
+        }
+      }
+    },
+    "vq_diffusion": {
+      "n": 1250,
+      "real_count": 0,
+      "ai_generated_count": 1250,
+      "threshold_from_validation": 0.9843964576721191,
+      "accuracy": 0.7144,
+      "balanced_accuracy": 0.7144,
+      "precision_ai": 1.0,
+      "recall_ai": 0.7144,
+      "f1_ai": 0.8334111059262715,
+      "roc_auc": null,
+      "confusion_matrix_real_ai": [
+        [
+          0,
+          0
+        ],
+        [
+          357,
+          893
+        ]
+      ],
+      "per_class": {
+        "real": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "ai_generated": {
+          "precision": 1.0,
+          "recall": 0.7144,
+          "f1-score": 0.8334111059262715,
+          "support": 1250.0
+        },
+        "accuracy": 0.7144,
+        "macro avg": {
+          "precision": 0.5,
+          "recall": 0.3572,
+          "f1-score": 0.4167055529631358,
+          "support": 1250.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 0.7144,
+          "f1-score": 0.8334111059262715,
+          "support": 1250.0
+        }
+      }
+    }
+  },
+  "selected_threshold": 0.9843964576721191,
+  "threshold_selection_source_groups": [
+    "cycle_gan_0",
+    "cycle_gan_1",
+    "gansformer",
+    "lsun",
+    "stable_diffusion",
+    "stylegan2"
+  ],
+  "interpretation": "This is performance on the named held-out ArtiFact source groups only; it is not evidence of 90% generalization to arbitrary images or unseen generators. Test results were not used for checkpoint, threshold, or hyperparameter selection."
+}
