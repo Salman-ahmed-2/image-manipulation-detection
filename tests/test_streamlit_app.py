@@ -12,7 +12,7 @@ from PIL import Image
 
 from config import Config
 from src.models.model_loader import ModelLoader
-from src.utils.exceptions import ValidationError
+from src.utils.exceptions import ModelNotLoadedError, ValidationError
 
 
 class _FakeStreamlitUpload:
@@ -77,6 +77,36 @@ def test_run_analysis_rejects_missing_file() -> None:
             model_choice=Config.MANIPULATION_MODEL_NAME,
             session_id="test-session-missing",
         )
+
+
+def test_model_load_error_shows_generic_message_in_streamlit_ui(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep local model paths and loader details out of the user-facing error."""
+    import streamlit_app
+
+    session_state: dict[str, Any] = {"session_id": "test-model-unavailable"}
+    monkeypatch.setattr(streamlit_app.st, "session_state", session_state)
+
+    def fail_model_load(model_choice: str) -> bool:
+        del model_choice
+        raise ModelNotLoadedError(
+            "Failed to load model from '/private/model/path': No weights found."
+        )
+
+    monkeypatch.setattr(streamlit_app, "initialize_app_resources", fail_model_load)
+
+    streamlit_app._run_analyze(
+        uploaded_file=object(),
+        selected_model=Config.HUGGINGFACE_MODEL_NAME,
+        include_ela=False,
+    )
+
+    assert session_state["analysis_error"] == (
+        "The selected model is temporarily unavailable. Please try again later."
+    )
+    assert "/private/model/path" not in session_state["analysis_error"]
+    assert session_state["analysis_running"] is False
 
 
 def test_run_analysis_rejects_invalid_extension(

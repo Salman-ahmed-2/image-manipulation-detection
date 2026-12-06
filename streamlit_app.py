@@ -521,7 +521,6 @@ _HYDRATE_JS = r"""
   }
     if (MODEL_OPTIONS.error) {
       setUploadStatus(MODEL_OPTIONS.error);
-      showToast(MODEL_OPTIONS.error);
     }
 
   function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
@@ -858,7 +857,6 @@ _HYDRATE_JS = r"""
           var message = JSON.parse(errorJson);
           setAnalyzeButtonLoading(false);
           setUploadStatus(message);
-          showToast(message);
         } catch (error) {
           console.error('Could not read analysis error:', error);
         }
@@ -1125,7 +1123,10 @@ def _run_analyze(uploaded_file: Any, selected_model: str, include_ela: bool) -> 
     except (ValidationError, CorruptImageError) as error:
         st.session_state["analysis_error"] = f"Invalid image upload: {error}"
     except ModelNotLoadedError as error:
-        st.session_state["analysis_error"] = f"Model unavailable: {error}"
+        logger.error("Selected model is unavailable: %s", error)
+        st.session_state["analysis_error"] = (
+            "The selected model is temporarily unavailable. Please try again later."
+        )
     except (ModelInferenceError, OSError) as error:
         st.session_state["analysis_error"] = f"Analysis failed: {error}"
     finally:

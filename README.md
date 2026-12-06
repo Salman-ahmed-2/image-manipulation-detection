@@ -43,29 +43,30 @@ The supported user-facing application is **Streamlit** (`streamlit_app.py`). It 
 
 ### Streamlit Community Cloud model setup
 
-The model weights are large and are not included in Git. Local runs load the two archives
-from `artifacts/datasets/`; the app extracts the required checkpoint files on first use.
-For Streamlit Community Cloud, upload the same archives to one Kaggle dataset:
+The model weights are large and are not included in Git. Local runs load the checkpoints
+from `artifacts/datasets/`; the app extracts the required files on first use. For Streamlit
+Community Cloud, upload the combined archive `veritaslens-models.zip` to a Kaggle dataset.
+It contains both model checkpoints:
 
 ```text
-finetuned_vit_v9.zip
-finetuned_cnn_v4.zip
+veritaslens-models/casia_manipulation_cnn_v4.keras
+veritaslens-models/huggingface_vit/config.json
+veritaslens-models/huggingface_vit/preprocessor_config.json
+veritaslens-models/huggingface_vit/model.safetensors
 ```
 
-Create a Kaggle dataset containing those files. In Streamlit Community Cloud, set the
-repository's main file to `streamlit_app.py`, then add these values under **App settings
-→ Secrets**:
+In Streamlit Community Cloud, set the repository's main file to `streamlit_app.py`, then
+add these values under **App settings → Secrets**:
 
-   ```toml
-   KAGGLE_MODELS_DATASET = "your-kaggle-username/veritaslens-models"
-   KAGGLE_USERNAME = "your-kaggle-username"
-   KAGGLE_KEY = "your-kaggle-api-key"
-   ```
+```toml
+KAGGLE_MODELS_DATASET = "your-kaggle-username/your-kaggle-dataset"
+KAGGLE_API_TOKEN = "your-kaggle-api-token"
+```
 
-Keep Kaggle credentials in Streamlit secrets; never commit them. The app extracts the
-ViT v9 and CNN v4 checkpoints from these archives automatically. If you instead publish
-the already-extracted files, set `KAGGLE_VIT_SUBDIR` and `KAGGLE_CNN_FILENAME` to match
-your dataset layout.
+Replace the dataset reference with the owner and dataset slug shown on your Kaggle page.
+Keep the API token in Streamlit secrets; never commit it. The app extracts both checkpoints
+from `veritaslens-models.zip` automatically. If you instead publish the extracted files,
+set `KAGGLE_VIT_SUBDIR` and `KAGGLE_CNN_FILENAME` to match your dataset layout.
 Alternatively, the ViT can be loaded from a Hugging Face model repository by setting
 `HUGGINGFACE_FINETUNED_MODEL_ID` and `HUGGINGFACE_FINETUNED_MODEL_REVISION`; the CNN
 still needs its local or Kaggle dataset checkpoint.

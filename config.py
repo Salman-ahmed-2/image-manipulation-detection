@@ -251,6 +251,12 @@ class Config:
     KAGGLE_MODELS_DATASET: Optional[str] = (
         os.getenv("KAGGLE_MODELS_DATASET") or None
     )
+    KAGGLE_MODELS_ARCHIVE_FILENAME: str = os.getenv(
+        "KAGGLE_MODELS_ARCHIVE_FILENAME", "veritaslens-models.zip"
+    )
+    KAGGLE_MODELS_ARCHIVE_PREFIX: str = os.getenv(
+        "KAGGLE_MODELS_ARCHIVE_PREFIX", "veritaslens-models"
+    )
     KAGGLE_API_TOKEN: Optional[str] = os.getenv("KAGGLE_API_TOKEN") or None
     KAGGLE_USERNAME: Optional[str] = os.getenv("KAGGLE_USERNAME") or None
     KAGGLE_KEY: Optional[str] = os.getenv("KAGGLE_KEY") or None

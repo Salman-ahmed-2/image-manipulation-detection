@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
+from zipfile import ZipFile
 
 import numpy as np
 import pytest
@@ -181,4 +182,133 @@ def test_vit_loader_finds_weights_in_kaggle_subdirectory(
     assert calls[0][2] == {"local_files_only": True}
     assert calls[1][2] == {"use_safetensors": True, "local_files_only": True}
     assert ModelLoader.get_model(Config.HUGGINGFACE_MODEL_NAME) is not None
+    assert ModelLoader.get_load_error(Config.HUGGINGFACE_MODEL_NAME) is None
+
+
+def test_loaders_extract_both_checkpoints_from_combined_kaggle_archive(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Restore both models from the combined veritaslens-models.zip package."""
+    dataset_dir = tmp_path / "dataset"
+    dataset_dir.mkdir()
+    combined_archive = dataset_dir / "veritaslens-models.zip"
+    with ZipFile(combined_archive, "w") as archive:
+        archive.writestr(
+            "veritaslens-models/casia_manipulation_cnn_v4.keras",
+            "cnn weights",
+        )
+        archive.writestr(
+            "veritaslens-models/huggingface_vit/config.json",
+            "{}",
+        )
+        archive.writestr(
+            "veritaslens-models/huggingface_vit/preprocessor_config.json",
+            "{}",
+        )
+        archive.writestr(
+            "veritaslens-models/huggingface_vit/model.safetensors",
+            "vit weights",
+        )
+
+    loaded_cnn_paths: list[str] = []
+    loaded_vit_sources: list[str] = []
+
+    class StubModel:
+        """Keras-like model used to verify checkpoint loading and warmup."""
+
+        def __call__(self, tensor: np.ndarray, training: bool = False) -> np.ndarray:
+            del training
+            return np.zeros((tensor.shape[0], 1), dtype=np.float32)
+
+    def load_keras_model(path: str, compile: bool = True) -> StubModel:
+        del compile
+        loaded_cnn_paths.append(path)
+        return StubModel()
+
+    tensorflow = ModuleType("tensorflow")
+    tensorflow.keras = SimpleNamespace(  # type: ignore[attr-defined]
+        models=SimpleNamespace(load_model=load_keras_model)
+    )
+    tensorflow.float32 = np.float32  # type: ignore[attr-defined]
+    tensorflow.zeros = lambda shape, dtype=None: np.zeros(  # type: ignore[attr-defined]
+        shape, dtype=dtype
+    )
+
+    class FakeProcessor:
+        @staticmethod
+        def from_pretrained(source: str, **kwargs: Any) -> object:
+            del kwargs
+            loaded_vit_sources.append(source)
+            return object()
+
+    class FakeAutoModel:
+        @staticmethod
+        def from_pretrained(source: str, **kwargs: Any) -> object:
+            del kwargs
+            loaded_vit_sources.append(source)
+            return object()
+
+    class FakeClassifier:
+        def __init__(self, model: object, processor: object) -> None:
+            del model, processor
+
+        def predict_image(self, image: Image.Image) -> float:
+            del image
+            return 0.5
+
+    torch = ModuleType("torch")
+    torch.inference_mode = lambda: None  # type: ignore[attr-defined]
+    transformers = ModuleType("transformers")
+    transformers.AutoImageProcessor = FakeProcessor  # type: ignore[attr-defined]
+    transformers.AutoModelForImageClassification = FakeAutoModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "tensorflow", tensorflow)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "transformers", transformers)
+
+    from src.models import model_loader
+
+    monkeypatch.setattr(model_loader, "HuggingFaceImageClassifier", FakeClassifier)
+    monkeypatch.setattr(
+        ModelLoader,
+        "_resolve_kaggle_dataset_dir",
+        classmethod(lambda cls: dataset_dir),
+    )
+    monkeypatch.setattr(Config, "MODEL_PATH_MANIPULATION_CNN", tmp_path / "cnn.keras")
+    monkeypatch.setattr(
+        Config,
+        "MANIPULATION_MODEL_ARCHIVE",
+        tmp_path / "missing-cnn-archive.zip",
+    )
+    monkeypatch.setattr(
+        Config,
+        "HUGGINGFACE_FINETUNED_MODEL_DIR",
+        tmp_path / "restored-vit",
+    )
+    monkeypatch.setattr(
+        Config,
+        "HUGGINGFACE_FINETUNED_MODEL_ARCHIVE",
+        tmp_path / "missing-vit-archive.zip",
+    )
+    monkeypatch.setattr(Config, "HUGGINGFACE_FINETUNED_MODEL_ID", None)
+    monkeypatch.setattr(Config, "KAGGLE_CNN_ARCHIVE_FILENAME", "missing-cnn.zip")
+    monkeypatch.setattr(Config, "KAGGLE_VIT_ARCHIVE_FILENAME", "missing-vit.zip")
+    monkeypatch.setattr(Config, "KAGGLE_MODELS_ARCHIVE_FILENAME", "veritaslens-models.zip")
+    monkeypatch.setattr(Config, "KAGGLE_MODELS_ARCHIVE_PREFIX", "veritaslens-models")
+
+    ModelLoader._load_manipulation_model()
+    ModelLoader._load_huggingface_model()
+
+    assert loaded_cnn_paths == [str(tmp_path / "cnn.keras")]
+    assert (tmp_path / "cnn.keras").read_text(encoding="utf-8") == "cnn weights"
+    assert loaded_vit_sources == [
+        str(tmp_path / "restored-vit"),
+        str(tmp_path / "restored-vit"),
+    ]
+    assert (tmp_path / "restored-vit" / "model.safetensors").read_text(
+        encoding="utf-8"
+    ) == "vit weights"
+    assert ModelLoader.get_model(Config.MANIPULATION_MODEL_NAME) is not None
+    assert ModelLoader.get_model(Config.HUGGINGFACE_MODEL_NAME) is not None
+    assert ModelLoader.get_load_error(Config.MANIPULATION_MODEL_NAME) is None
     assert ModelLoader.get_load_error(Config.HUGGINGFACE_MODEL_NAME) is None

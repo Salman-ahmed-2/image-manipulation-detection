@@ -307,15 +307,30 @@ class ModelLoader:
                             kaggle_dir.rglob(Config.KAGGLE_CNN_ARCHIVE_FILENAME),
                             None,
                         )
+                        if archive_candidate is None:
+                            archive_candidate = next(
+                                kaggle_dir.rglob(
+                                    Config.KAGGLE_MODELS_ARCHIVE_FILENAME
+                                ),
+                                None,
+                            )
                         if archive_candidate is not None and archive_candidate.is_file():
                             try:
+                                if (
+                                    archive_candidate.name
+                                    == Config.KAGGLE_MODELS_ARCHIVE_FILENAME
+                                ):
+                                    archive_member = (
+                                        f"{Config.KAGGLE_MODELS_ARCHIVE_PREFIX}/"
+                                        f"{Config.KAGGLE_CNN_FILENAME}"
+                                    )
+                                else:
+                                    archive_member = (
+                                        Config.MANIPULATION_MODEL_ARCHIVE_MEMBER
+                                    )
                                 cls._extract_archive_members(
                                     archive_candidate,
-                                    {
-                                        Config.MANIPULATION_MODEL_ARCHIVE_MEMBER: (
-                                            Config.MODEL_PATH_MANIPULATION_CNN
-                                        ),
-                                    },
+                                    {archive_member: Config.MODEL_PATH_MANIPULATION_CNN},
                                 )
                                 path_obj = Path(Config.MODEL_PATH_MANIPULATION_CNN)
                             except (BadZipFile, OSError, ValueError, KeyError) as exc:
@@ -405,11 +420,31 @@ class ModelLoader:
                                 kaggle_dir.rglob(Config.KAGGLE_VIT_ARCHIVE_FILENAME),
                                 None,
                             )
-                            if archive_candidate is not None and archive_candidate.is_file():
-                                cls._extract_huggingface_archive(
-                                    archive_candidate,
-                                    Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR),
+                            if archive_candidate is None:
+                                archive_candidate = next(
+                                    kaggle_dir.rglob(
+                                        Config.KAGGLE_MODELS_ARCHIVE_FILENAME
+                                    ),
+                                    None,
                                 )
+                            if archive_candidate is not None and archive_candidate.is_file():
+                                if (
+                                    archive_candidate.name
+                                    == Config.KAGGLE_MODELS_ARCHIVE_FILENAME
+                                ):
+                                    cls._extract_huggingface_archive(
+                                        archive_candidate,
+                                        Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR),
+                                        archive_prefix=(
+                                            f"{Config.KAGGLE_MODELS_ARCHIVE_PREFIX}/"
+                                            "huggingface_vit"
+                                        ),
+                                    )
+                                else:
+                                    cls._extract_huggingface_archive(
+                                        archive_candidate,
+                                        Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR),
+                                    )
                                 model_path = Path(
                                     Config.HUGGINGFACE_FINETUNED_MODEL_DIR
                                 )
@@ -479,13 +514,13 @@ class ModelLoader:
         cls,
         archive_path: Path,
         destination_dir: Path,
+        archive_prefix: Optional[str] = None,
     ) -> None:
-        """Restore the ViT v9 weights, config, and processor files from its ZIP."""
+        """Restore the ViT weights, config, and processor files from a ZIP."""
         required_files = ("config.json", "preprocessor_config.json", "model.safetensors")
+        member_prefix = archive_prefix or Config.HUGGINGFACE_FINETUNED_MODEL_ARCHIVE_PREFIX
         members = {
-            f"{Config.HUGGINGFACE_FINETUNED_MODEL_ARCHIVE_PREFIX}/{filename}": (
-                destination_dir / filename
-            )
+            f"{member_prefix}/{filename}": destination_dir / filename
             for filename in required_files
         }
         cls._extract_archive_members(archive_path, members)
