@@ -90,11 +90,18 @@
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       background: var(--bg);
       color: var(--ink);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      max-width: 100%;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }

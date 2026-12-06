@@ -122,11 +122,24 @@ html, body, [class*="css"] {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
 .stApp {
   position: relative !important;
-  height: auto !important;
-  min-height: 100vh;
-  overflow: visible !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  min-height: 100vh !important;
+  overflow: hidden !important;
   border: 0 !important;
   box-shadow: none !important;
   background-color: var(--bg);
@@ -167,22 +180,31 @@ header[data-testid="stHeader"] {
   display: none !important;
 }
 
-/* The themed iframe owns viewport scrolling; its content must not expand the viewport. */
+/* The themed iframe owns viewport scrolling; the outer Streamlit shell must never scroll. */
 [data-testid="stAppViewContainer"] {
   position: relative !important;
-  height: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
   min-height: 100vh !important;
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 
 [data-testid="stMain"] {
-  height: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
   min-height: 100vh !important;
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 
 [data-testid="stMain"] > div:first-child {
-  min-height: 100vh;
+  width: 100% !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
 }
 
 /* No sidebar: every control is inline */
@@ -193,26 +215,33 @@ div[data-testid="stSidebarCollapsedControl"],
 }
 
 .block-container {
-  width: 100vw !important;
-  max-width: none !important;
-  min-width: 100vw !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
   padding: 0 !important;
   margin: 0 !important;
 }
 
 [data-testid="stMainBlockContainer"],
-[data-testid="stVerticalBlock"],
-[data-testid="stElementContainer"] {
-  width: 100vw !important;
-  max-width: none !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
+[data-testid="stVerticalBlock"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  overflow: hidden !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
-[data-testid="stAppViewContainer"],
-[data-testid="stApp"] {
-  width: 100vw !important;
-  max-width: 100vw !important;
+[data-testid="stElementContainer"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* =========================================================================
@@ -221,8 +250,8 @@ div[data-testid="stSidebarCollapsedControl"],
 iframe[title="streamlit.components.v1.html"],
 iframe[title="st.iframe"] {
   display: block;
-  width: 100vw;
-  max-width: 100vw;
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 0;
   height: 100vh !important;
   min-height: 480px;
