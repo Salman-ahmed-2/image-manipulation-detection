@@ -1125,7 +1125,7 @@ def _run_analyze(uploaded_file: Any, selected_model: str, include_ela: bool) -> 
     except ModelNotLoadedError as error:
         logger.error("Selected model is unavailable: %s", error)
         st.session_state["analysis_error"] = (
-            "The selected model is temporarily unavailable. Please try again later."
+            "Model unavailable. Please check the model setup and try again."
         )
     except (ModelInferenceError, OSError) as error:
         st.session_state["analysis_error"] = f"Analysis failed: {error}"

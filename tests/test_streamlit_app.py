@@ -103,7 +103,7 @@ def test_model_load_error_shows_generic_message_in_streamlit_ui(
     )
 
     assert session_state["analysis_error"] == (
-        "The selected model is temporarily unavailable. Please try again later."
+        "Model unavailable. Please check the model setup and try again."
     )
     assert "/private/model/path" not in session_state["analysis_error"]
     assert session_state["analysis_running"] is False
