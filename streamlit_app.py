@@ -11,7 +11,6 @@ from typing import Any, Dict, Optional
 from uuid import uuid4
 
 import streamlit as st
-import streamlit.components.v1 as components
 from streamlit.errors import StreamlitSecretNotFoundError
 
 try:  # Pillow is used only to downscale previews embedded in theme.html.
@@ -62,9 +61,12 @@ class StreamlitUploadAdapter:
         Path(destination).write_bytes(self.stream.read())
 
 
-@st.cache_resource(show_spinner="Loading classification models...")
-def initialize_app_resources() -> bool:
-    """Initialize runtime directories and load configured models once.
+@st.cache_resource(show_spinner="Loading selected classification model(s)...")
+def initialize_app_resources(model_choice: str) -> bool:
+    """Initialize runtime directories and load only the requested model(s).
+
+    Args:
+        model_choice: Selected model identifier, including the combined option.
 
     Returns:
         True once directories and model weights have been initialized.
@@ -82,7 +84,7 @@ def initialize_app_resources() -> bool:
         logger.debug("No Streamlit secrets.toml found; using local Config defaults.")
 
     Config.init_app()
-    ModelLoader.load_all_models()
+    ModelLoader.load_selected_models((model_choice,))
     logger.info("Streamlit application resources initialized.")
     return True
 
@@ -167,18 +169,16 @@ def run_analysis(
     return result
 
 
-@st.cache_data(show_spinner=False)
 def _load_styles_css() -> Optional[str]:
-    """Read and cache ``styles.css`` contents."""
+    """Read the current ``styles.css`` contents."""
     css_path = Config.BASE_DIR / "styles.css"
     if not css_path.is_file():
         return None
     return css_path.read_text(encoding="utf-8")
 
 
-@st.cache_data(show_spinner=False)
 def _load_theme_html() -> Optional[str]:
-    """Read and cache ``theme.html`` contents."""
+    """Read the current ``theme.html`` contents."""
     theme_path = Config.BASE_DIR / "theme.html"
     if not theme_path.is_file():
         return None
@@ -237,7 +237,6 @@ def _is_flagged(item: Dict[str, Any]) -> bool:
     return not any(word in label for word in ("real", "authentic", "verified"))
 
 
-@st.fragment(run_every=15)
 def _render_live_model_status() -> None:
     """Render live model readiness as theme-styled pills."""
     pills = []
@@ -245,8 +244,19 @@ def _render_live_model_status() -> None:
         (Config.HUGGINGFACE_MODEL_NAME, "ViT v8 (AI vs. Real)"),
         (Config.MANIPULATION_MODEL_NAME, "CNN v3 (Manipulation)"),
     ):
-        state = "ok" if ModelLoader.get_model(key) is not None else "bad"
-        pills.append(f'<span class="vl-pill"><span class="vl-dot {state}"></span>{_esc(label)}</span>')
+        if ModelLoader.get_model(key) is not None:
+            state = "ok"
+            status = "ready"
+        elif ModelLoader.get_load_error(key):
+            state = "bad"
+            status = "unavailable"
+        else:
+            state = "pending"
+            status = "loads on first analysis"
+        pills.append(
+            f'<span class="vl-pill"><span class="vl-dot {state}"></span>'
+            f'{_esc(label)} · {status}</span>'
+        )
     st.markdown(f'<div class="vl-pills">{"".join(pills)}</div>', unsafe_allow_html=True)
 
 
@@ -273,6 +283,7 @@ def _clear_session_callback() -> None:
     st.session_state["clear_upload_request"] = f"uploaded_file_{existing_session}"
     st.session_state["session_id"] = str(uuid4())
     st.session_state.pop("analysis_result", None)
+    st.session_state["theme_refresh_requested"] = True
 
 
 def _select_model_callback(model_name: str) -> None:
@@ -563,14 +574,18 @@ def _build_theme_payload(result: Dict[str, Any]) -> Dict[str, Any]:
 #   2. swaps the demo specimens for the real result when one exists,
 #   3. forwards theme.html uploads to the Streamlit uploader, and
 #   4. routes the PDF / Clear Session buttons to their real Streamlit twins.
-# theme.html's globals (refreshWorkbench, applyTheme, activeMode, ...) are reused
-# rather than duplicated, so the page keeps working exactly as designed.
+# theme.html workbench globals are reused where available; its current theme is light-only.
 _HYDRATE_JS = r"""
 <script>
 (function () {
   var DATA = __PAYLOAD__;
     var MODEL_OPTIONS = __MODEL_OPTIONS__;
   var $ = function (id) { return document.getElementById(id); };
+  function listen(id, eventName, handler, options) {
+    var element = $(id);
+    if (element) element.addEventListener(eventName, handler, options);
+    else console.error('VeritasLens is missing #' + id + '; its control is disabled.');
+  }
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -588,34 +603,52 @@ _HYDRATE_JS = r"""
             'iframe[title="streamlit.components.v1.html"], iframe[title="st.iframe"]'
         );
         if (!frame) return;
-        var height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+        var height = Math.max(
+            480,
+            window.parent.innerHeight || parentDoc.documentElement.clientHeight || 900
+        );
         frame.style.setProperty('height', height + 'px', 'important');
         var container = frame.closest('[data-testid="stElementContainer"]');
         if (container) container.style.height = height + 'px';
-        if (window.parent && typeof window.parent.__vlScrollY === 'number') {
-            var savedY = window.parent.__vlScrollY;
+        var savedScroll = window.parent && window.parent.__vlScrollState;
+        if (!savedScroll && window.parent && typeof window.parent.__vlScrollY === 'number') {
+            savedScroll = { frameY: window.parent.__vlScrollY, parentY: 0 };
+        }
+        if (savedScroll) {
+            window.parent.__vlScrollState = null;
             window.parent.__vlScrollY = null;
-            window.parent.scrollTo({ top: savedY, behavior: 'auto' });
+            window.parent.__vlScrollPreserveUntil = 0;
+            var restorePosition = function () {
+                window.scrollTo({ top: savedScroll.frameY || 0, behavior: 'auto' });
+                window.parent.scrollTo({ top: savedScroll.parentY || 0, behavior: 'auto' });
+            };
+            requestAnimationFrame(restorePosition);
+            setTimeout(restorePosition, 120);
         }
     }
-    function rememberScroll() {
+    function rememberScroll(force) {
         if (window.parent) {
-            window.parent.__vlScrollY = window.parent.scrollY || (parentDoc && parentDoc.documentElement.scrollTop) || 0;
+            if (!force && Date.now() < (window.parent.__vlScrollPreserveUntil || 0)) return;
+            window.parent.__vlScrollState = {
+                frameY: window.scrollY || document.documentElement.scrollTop || 0,
+                parentY: window.parent.scrollY ||
+                    (parentDoc && parentDoc.documentElement.scrollTop) || 0
+            };
         }
     }
-    if (window.ResizeObserver) {
-        var pageObserver = new ResizeObserver(function () {
-            requestAnimationFrame(resizeEmbeddedPage);
-        });
-        pageObserver.observe(document.body);
-        pageObserver.observe(document.documentElement);
+    function preserveScrollForRerun() {
+        rememberScroll(true);
+        if (window.parent) window.parent.__vlScrollPreserveUntil = Date.now() + 2000;
     }
+    if (window.parent) window.parent.addEventListener('resize', resizeEmbeddedPage);
+    window.addEventListener('scroll', rememberScroll, { passive: true });
+    if (window.parent) window.parent.addEventListener('scroll', rememberScroll, { passive: true });
     window.addEventListener('load', resizeEmbeddedPage);
     requestAnimationFrame(function () {
         requestAnimationFrame(resizeEmbeddedPage);
     });
 
-    /* ---- 0. anchor navigation inside parent scroll container ------------ */
+    /* ---- 0. anchor navigation in the embedded studio -------------------- */
     document.querySelectorAll('a[href^="#"]').forEach(function (link) {
         link.addEventListener('click', function (e) {
             var href = link.getAttribute('href');
@@ -623,21 +656,6 @@ _HYDRATE_JS = r"""
             var target = document.querySelector(href);
             if (!target) return;
             e.preventDefault();
-            if (parentDoc && window.parent) {
-                var frame = parentDoc.querySelector(
-                    'iframe[title="streamlit.components.v1.html"], iframe[title="st.iframe"]'
-                );
-                if (frame) {
-                    var scrollY = window.parent.scrollY || parentDoc.documentElement.scrollTop || 0;
-                    var frameTop = frame.getBoundingClientRect().top + scrollY;
-                    var targetTop = target.getBoundingClientRect().top;
-                    window.parent.scrollTo({
-                        top: Math.max(0, frameTop + targetTop - 16),
-                        behavior: 'smooth'
-                    });
-                    return;
-                }
-            }
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
@@ -646,14 +664,21 @@ _HYDRATE_JS = r"""
   function pushTheme(theme) {
     if (parentDoc) parentDoc.documentElement.setAttribute('data-vl-theme', theme);
   }
-  var origApplyTheme = applyTheme;
-  applyTheme = function (theme, persist) { origApplyTheme(theme, persist); pushTheme(theme); };
-  pushTheme(getActiveTheme());
+  // The restored theme.html has no theme toggle API; keep Streamlit controls in sync.
+  pushTheme('light');
 
   /* ---- shared helpers ------------------------------------------------- */
   var showReal = !!DATA;
   var pendingPreview = MODEL_OPTIONS.pending_preview || null;
+  var backendUploadReady = !!(pendingPreview || DATA);
   var imgOrig = null, imgEla = null, imgPending = null;
+  if (pendingPreview) {
+    setUploadStatus('Uploaded: ' + pendingPreview.filename + ' · ready to analyze');
+  } else if (DATA) {
+    setUploadStatus('Analysis complete: ' + DATA.filename);
+  } else {
+    setUploadStatus('No image uploaded yet. Choose a JPEG or PNG to begin.');
+  }
   if (pendingPreview && pendingPreview.orig_url) {
     imgPending = loadImg(pendingPreview.orig_url, function () {
       if (!showReal && !customImageObj) {
@@ -662,9 +687,18 @@ _HYDRATE_JS = r"""
       }
     });
   }
-    if (MODEL_OPTIONS.error) showToast(MODEL_OPTIONS.error);
+    if (MODEL_OPTIONS.error) {
+      setUploadStatus(MODEL_OPTIONS.error);
+      showToast(MODEL_OPTIONS.error);
+    }
 
   function setText(id, text) { var el = $(id); if (el) el.textContent = text; }
+  function setUploadStatus(text, isLoading) {
+    var status = $('uploadStatus');
+    if (!status) return;
+    status.textContent = text;
+    status.classList.toggle('is-loading', !!isLoading);
+  }
   function tone(el, kind) {
     el.style.backgroundColor = kind === 'bad' ? 'var(--bad-bg)' : kind === 'ok' ? 'var(--ok-bg)' : 'var(--tint)';
     el.style.color = kind === 'bad' ? 'var(--bad)' : kind === 'ok' ? 'var(--ok)' : 'var(--mut)';
@@ -688,7 +722,7 @@ _HYDRATE_JS = r"""
     if (!c) return;
     c.width = 720; c.height = 460;
     var ctx = c.getContext('2d');
-    ctx.fillStyle = getActiveTheme() === 'dark' ? '#070708' : '#2B1822';
+    ctx.fillStyle = '#2B1822';
     ctx.fillRect(0, 0, 720, 460);
     ctx.fillStyle = '#9A9CA6';
     ctx.font = '600 18px "JetBrains Mono", monospace';
@@ -763,6 +797,7 @@ _HYDRATE_JS = r"""
     setText('reticleTag', 'ELA · q' + DATA.ela_quality + ' LENS');
     setText('sessionIdText', DATA.session);
     setText('stageSpecimenName', DATA.filename);
+    setUploadStatus('Analysis complete: ' + DATA.filename);
     $('downloadPdfSummaryBtn').disabled = !DATA.has_pdf;
     paintReal();
 
@@ -877,6 +912,15 @@ _HYDRATE_JS = r"""
 
   function applyRunning() {
     setEla(true);
+    var analyzingName = pendingPreview
+      ? pendingPreview.filename
+      : (DATA ? DATA.filename : 'uploaded image');
+    var analyzeButton = $('analyzeImageBtn');
+    if (analyzeButton) {
+      analyzeButton.disabled = true;
+      var analyzeLabel = analyzeButton.querySelector('span');
+      if (analyzeLabel) analyzeLabel.textContent = 'Analyzing…';
+    }
     var chip = $('verdictStatusChip');
     chip.textContent = '◌ ANALYZING…';
     tone(chip, 'neutral');
@@ -884,6 +928,8 @@ _HYDRATE_JS = r"""
     $('downloadPdfSummaryBtn').title = 'Available after backend analysis';
     setText('verdictLatencyChip', 'Processing');
     setText('verdictSummaryTitle', 'Running real-model analysis. Please wait…');
+    setUploadStatus('Analyzing ' + analyzingName +
+      ' with ' + (MODEL_OPTIONS[activeMode] || 'the selected model') + '…', true);
     setText('confidenceNumber', '—');
     $('confidenceGauge').style.setProperty('--p', '0');
     $('confidenceGauge').style.setProperty('--ring-color', 'var(--pk)');
@@ -954,7 +1000,7 @@ _HYDRATE_JS = r"""
     var input = uploaderInput();
     if (!input) return false;
     try {
-      rememberScroll();
+      preserveScrollForRerun();
       var dt = new window.parent.DataTransfer();
       dt.items.add(file);
       input.files = dt.files;
@@ -967,37 +1013,53 @@ _HYDRATE_JS = r"""
     if (!file) return;
     leaveReal();
     var ok = forward(file);
+    backendUploadReady = ok;
     if (!ok) {
+      setUploadStatus('Image preview loaded, but upload failed. Choose the image again.');
       setTimeout(function () {
         var retryOk = forward(file);
-        showToast(retryOk ? 'Image ready. Run backend analysis from the workbench.'
-                         : 'Upload could not be forwarded. Reload and try again.');
+        backendUploadReady = retryOk;
+        setUploadStatus(retryOk
+          ? 'Uploaded: ' + file.name + ' · ready to analyze'
+          : 'Upload failed. Choose the image again.');
+        showToast(retryOk ? 'Image uploaded and ready to analyze.'
+                         : 'Upload could not be forwarded. Please try again.');
       }, 200);
       return;
     }
+    setUploadStatus('Uploaded: ' + file.name + ' · ready to analyze');
     setTimeout(function () {
-      showToast('Image ready. Run backend analysis from the workbench.');
+      showToast('Image uploaded and ready to analyze.');
     }, 350);
     var anchor = parentDoc && parentDoc.getElementById('vl-studio');
     if (ok && anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('fileUploadInput').addEventListener('change', function (e) {
+  listen('fileUploadInput', 'change', function (e) {
     onUserFile(e.target.files && e.target.files[0]);
   });
-  $('dropZoneLabel').addEventListener('drop', function (e) {
+  listen('dropZoneLabel', 'dragover', function (e) {
+    e.preventDefault();
+  });
+  listen('dropZoneLabel', 'drop', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
     onUserFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
   });
 
   /* ---- 4. buttons that have a real Streamlit twin ----------------------- */
   function parentButton(label) {
     if (!parentDoc) return null;
-    var btns = parentDoc.querySelectorAll('button, a[download]');
+    var root = parentDoc.querySelector('.st-key-vl-hidden-controls');
+    var btns = (root || parentDoc).querySelectorAll('button, a[download]');
+    var expected = String(label || '').replace(/\s+/g, ' ').trim();
     for (var i = 0; i < btns.length; i++) {
-      if ((btns[i].innerText || '').trim() === label) return btns[i];
+      var actual = (btns[i].innerText || btns[i].textContent || '')
+        .replace(/\s+/g, ' ').trim();
+      if (actual === expected) return btns[i];
     }
     return null;
   }
-  $('downloadPdfSummaryBtn').addEventListener('click', function (e) {
+  listen('downloadPdfSummaryBtn', 'click', function (e) {
     if (!(showReal && DATA && DATA.has_pdf)) return;
     var twin = parentButton('Download PDF Summary Report');
     if (twin) {
@@ -1006,29 +1068,65 @@ _HYDRATE_JS = r"""
       showToast('Forensic PDF report downloading');
     }
   }, true);
-  $('clearSessionBtn').addEventListener('click', function (e) {
+  listen('clearSessionBtn', 'click', function (e) {
+    backendUploadReady = false;
     if (showReal && DATA) {
       var twin = parentButton('Clear Session');
       if (twin) {
         e.stopImmediatePropagation();
-        rememberScroll();
+        preserveScrollForRerun();
         twin.click();
       }
     }
   }, true);
-    $('analyzeImageBtn').addEventListener('click', function () {
-        applyRunning();
-        rememberScroll();
-        var modeButtonMap = {
-            both: 'Analyze: both_models',
-            vit: 'Analyze: huggingface_vit',
-            cnn: 'Analyze: casia_cnn'
-        };
-        var targetLabel = modeButtonMap[activeMode] || 'Analyze Image';
-        var twin = parentButton(targetLabel) || parentButton('Analyze Image');
-        if (twin) twin.click();
-        else showToast('Analyzer is unavailable. Reload the page and try again.');
-    });
+  listen('analyzeNewImageBtn', 'click', function (e) {
+    backendUploadReady = false;
+    var uploadAnchor = $('dropZoneLabel') || $('fileUploadInput');
+    var twin = parentButton('Clear Session');
+    if (uploadAnchor && window.parent) {
+      var uploadTop = uploadAnchor.getBoundingClientRect().top + window.scrollY - 120;
+      window.parent.__vlScrollState = {
+        frameY: Math.max(0, uploadTop),
+        parentY: window.parent.scrollY || 0
+      };
+      window.parent.__vlScrollPreserveUntil = Date.now() + 2000;
+    }
+    if (twin) {
+      e.stopImmediatePropagation();
+      twin.click();
+      return;
+    }
+    var fileInput = $('fileUploadInput');
+    if (fileInput) fileInput.value = '';
+    customImageObj = null;
+    customImageMeta = null;
+    refreshWorkbench(true);
+    if (uploadAnchor) uploadAnchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  listen('analyzeImageBtn', 'click', function () {
+    if (!backendUploadReady) {
+      setUploadStatus('Upload a JPEG or PNG image before starting analysis.');
+      showToast('Upload an image before analyzing.');
+      return;
+    }
+    var modeButtonMap = {
+      both: 'Analyze: both_models',
+      vit: 'Analyze: huggingface_vit',
+      cnn: 'Analyze: casia_cnn'
+    };
+    var targetLabel = modeButtonMap[activeMode] || 'Analyze Image';
+    var twin = parentButton(targetLabel) || parentButton('Analyze Image');
+    if (!twin) {
+      showToast('Analyzer is unavailable. Reload the page and try again.');
+      return;
+    }
+    setUploadStatus('Analyzing ' +
+      (pendingPreview ? pendingPreview.filename : (DATA ? DATA.filename : 'uploaded image')) +
+      ' with ' + (MODEL_OPTIONS[activeMode] || activeMode.toUpperCase()) + '…');
+    applyRunning();
+    preserveScrollForRerun();
+    twin.click();
+  });
 })();
 </script>
 """
@@ -1082,7 +1180,7 @@ def _render_exact_theme_html(
     head, sep, tail = html_content.rpartition("</body>")
     html_content = f"{head}{script}{sep}{tail}" if sep else html_content + script
 
-    components.html(html_content, height=900, scrolling=False)
+    st.iframe(html_content, height=900)
 
 
 def _render_evaluation_tab() -> None:
@@ -1154,6 +1252,9 @@ def _run_analyze(uploaded_file: Any, selected_model: str, include_ela: bool) -> 
     session_id = st.session_state["session_id"]
     st.session_state["analysis_running"] = True
     try:
+        if uploaded_file is None:
+            raise ValidationError("Please upload a JPEG or PNG image before analyzing.")
+        initialize_app_resources(selected_model)
         result = run_analysis(
             uploaded_file=uploaded_file,
             model_choice=selected_model,
@@ -1186,16 +1287,11 @@ def main() -> None:
         st.session_state["session_id"] = str(uuid4())
 
     _inject_styles()
-    initialize_app_resources()
     _render_interactive_surface()
 
 
 def _render_interactive_surface() -> None:
-    """Render hidden controls and theme as one live surface."""
-    clear_upload_request = st.session_state.pop("clear_upload_request", None)
-    if clear_upload_request:
-        st.session_state.pop(clear_upload_request, None)
-
+    """Render the persistent theme surface and isolated Streamlit controls."""
     query_model = st.query_params.get("model")
     query_model_map = {
         "both": Config.BOTH_MODELS_NAME,
@@ -1209,7 +1305,46 @@ def _render_interactive_surface() -> None:
         and query_model_map[query_model] in supported_models
     ):
         st.session_state["selected_model"] = query_model_map[query_model]
+    clear_upload_request = st.session_state.pop("clear_upload_request", None)
+    if clear_upload_request:
+        st.session_state.pop(clear_upload_request, None)
 
+    default_model = (
+        Config.ACTIVE_MODEL if Config.ACTIVE_MODEL in supported_models else supported_models[0]
+    )
+    if "selected_model" not in st.session_state:
+        query_selection = query_model_map.get(query_model)
+        st.session_state["selected_model"] = (
+            query_selection if query_selection in supported_models else default_model
+        )
+
+    selected_model = st.session_state.get("selected_model", default_model)
+    analysis_result = st.session_state.get("analysis_result")
+    if analysis_result and analysis_result.get("model_choice") != selected_model:
+        analysis_result = None
+    upload_key = f"uploaded_file_{st.session_state['session_id']}"
+    uploaded_file = st.session_state.get(upload_key)
+    pending_preview: Optional[Dict[str, Any]] = None
+    if uploaded_file is not None and analysis_result is None:
+        pending_preview = {
+            "filename": str(getattr(uploaded_file, "name", "uploaded_image")),
+            "orig_url": _cached_preview_data_url(
+                uploaded_file.getvalue(),
+                Path(str(getattr(uploaded_file, "name", ""))).suffix,
+            ),
+        }
+
+    _render_exact_theme_html(
+        analysis_result,
+        selected_model,
+        pending_preview=pending_preview,
+    )
+    _render_hidden_controls_fragment()
+
+
+@st.fragment
+def _render_hidden_controls_fragment() -> None:
+    """Handle Streamlit controls without replacing the theme during interaction."""
     with st.container(key="vl-hidden-controls"):
         selected_model, include_ela = _render_inline_controls()
         uploaded_file = st.file_uploader(
@@ -1249,26 +1384,10 @@ def _render_interactive_surface() -> None:
 
     if analyze_mode is not None:
         _run_analyze(uploaded_file, selected_model, include_ela)
+        st.rerun()
 
-    analysis_result = st.session_state.get("analysis_result")
-    if analysis_result and analysis_result.get("model_choice") != selected_model:
-        analysis_result = None
-
-    pending_preview: Optional[Dict[str, Any]] = None
-    if uploaded_file is not None and analysis_result is None:
-        pending_preview = {
-            "filename": str(getattr(uploaded_file, "name", "uploaded_image")),
-            "orig_url": _cached_preview_data_url(
-                uploaded_file.getvalue(),
-                Path(str(getattr(uploaded_file, "name", ""))).suffix,
-            ),
-        }
-
-    _render_exact_theme_html(
-        analysis_result,
-        selected_model,
-        pending_preview=pending_preview,
-    )
+    if st.session_state.pop("theme_refresh_requested", False):
+        st.rerun()
 
 
 if __name__ == "__main__":

@@ -50,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (reducedMotion || typeof IntersectionObserver === "undefined") {
       revealTargets.forEach((el) => el.classList.add("is-visible"));
     } else {
+      document.documentElement.classList.add("reveal-enhanced");
       const observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {

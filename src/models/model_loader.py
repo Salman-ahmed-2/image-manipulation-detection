@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Optional
 import numpy as np
 from PIL import Image
 
@@ -114,6 +114,41 @@ class ModelLoader:
 
         cls._load_huggingface_model()
         cls._load_manipulation_model()
+
+    @classmethod
+    def load_selected_models(cls, model_names: Iterable[str]) -> None:
+        """Load only the configured model(s) needed for one analysis.
+
+        Args:
+            model_names: Model identifiers requested by the active analysis.
+
+        Raises:
+            ValueError: If a requested model is not supported by this app.
+        """
+        requested = {name.lower() for name in model_names}
+        if Config.BOTH_MODELS_NAME in requested:
+            requested.remove(Config.BOTH_MODELS_NAME)
+            requested.update(
+                (Config.HUGGINGFACE_MODEL_NAME, Config.MANIPULATION_MODEL_NAME)
+            )
+
+        supported = {
+            Config.HUGGINGFACE_MODEL_NAME,
+            Config.MANIPULATION_MODEL_NAME,
+        }
+        unsupported = requested - supported
+        if unsupported:
+            raise ValueError(
+                "Cannot load unsupported app model(s): " + ", ".join(sorted(unsupported))
+            )
+
+        loaders = {
+            Config.HUGGINGFACE_MODEL_NAME: cls._load_huggingface_model,
+            Config.MANIPULATION_MODEL_NAME: cls._load_manipulation_model,
+        }
+        for name in sorted(requested):
+            if cls.get_model(name) is None and cls.get_load_error(name) is None:
+                loaders[name]()
 
     @classmethod
     def _load_manipulation_model(cls) -> None:

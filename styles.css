@@ -127,6 +127,8 @@ html, body, [class*="css"] {
   height: auto !important;
   min-height: 100vh;
   overflow: visible !important;
+  border: 0 !important;
+  box-shadow: none !important;
   background-color: var(--bg);
   background-image: radial-gradient(70% 38% at 50% 0%, var(--pk-soft) 0%, transparent 100%);
   color: var(--ink);
@@ -157,13 +159,15 @@ code, pre, .vl-mono {
 }
 
 /* Hide default Streamlit chrome so the app reads as one surface with theme.html */
-#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
-  visibility: hidden;
-  height: 0;
+#MainMenu,
+footer,
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+header[data-testid="stHeader"] {
+  display: none !important;
 }
-header[data-testid="stHeader"] { background: transparent; height: 0; }
 
-/* The themed iframe owns the whole page height and document-level scroll. */
+/* The themed iframe owns viewport scrolling; its content must not expand the viewport. */
 [data-testid="stAppViewContainer"] {
   position: relative !important;
   height: auto !important;
@@ -220,8 +224,8 @@ iframe[title="st.iframe"] {
   width: 100vw;
   max-width: 100vw;
   margin: 0;
-  height: 900px;
-  min-height: 0;
+  height: 100vh !important;
+  min-height: 480px;
   border: 0 !important;
   border-radius: 0;
   box-shadow: none;

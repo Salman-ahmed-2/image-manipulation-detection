@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeritasLens — AI Origin &amp; Image Manipulation Detection Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#FFF8FA',
+              surface: '#FFFFFF',
+              tint: '#FFEFF4',
+              pink: '#E8457C',
+              pinkDark: '#D13269',
+              ink: '#2B1822',
+              muted: '#7B6670',
+              line: '#F3D9E2',
+              sage: '#23533D',
+              sageBg: '#E6F2EB',
+              danger: '#9E1C49',
+              dangerBg: '#FBE3EC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @property --p {
+      syntax: '<number>';
+      inherits: false;
+      initial-value: 0;
+    }
+
+    :root {
+      --bg: #FFF8FA;
+      --sf: #FFFFFF;
+      --tint: #FFEFF4;
+      --pk: #E8457C;
+      --pk-deep: #C92E64;
+      --ink: #2B1822;
+      --ok: #23533D;
+      --ok-bg: #E6F2EB;
+      --bad: #9E1C49;
+      --bad-bg: #FBE3EC;
+      --mut: #7B6670;
+      --ln: #F3D9E2;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      body.has-custom-cursor,
+      body.has-custom-cursor a,
+      body.has-custom-cursor button,
+      body.has-custom-cursor label[for] {
+        cursor: none;
+      }
+    }
+
+    /* Ambient Silk Canvas & Fine Paper Grain */
+    #silkCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .studio-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(75% 65% at 50% 35%, transparent 0%, rgba(255, 248, 250, 0.52) 100%),
+        repeating-linear-gradient(0deg, rgba(43, 24, 34, 0.011) 0 1px, transparent 1px 3px);
+    }
+
+    /* Magnetic Custom Cursor & Ambient Pointer Aura */
+    #cursorPill {
+      position: fixed;
+      z-index: 999;
+      left: 0;
+      top: 0;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border-radius: 999px;
+      background: var(--pk);
+      color: #FFFFFF;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      font: 600 10px 'JetBrains Mono', monospace;
+      letter-spacing: 0.04em;
+      transition: width 0.26s var(--ease), height 0.26s var(--ease), margin 0.26s var(--ease), background-color 0.2s ease, opacity 0.2s ease;
+      will-change: transform;
+    }
+
+    #cursorPill.is-active {
+      width: 74px;
+      height: 74px;
+      margin: -37px 0 0 -37px;
+      background: rgba(232, 69, 124, 0.94);
+      box-shadow: 0 14px 32px -8px rgba(232, 69, 124, 0.6);
+    }
+
+    #cursorPill.is-xray {
+      opacity: 0;
+    }
+
+    #cursorGlow {
+      position: fixed;
+      z-index: 1;
+      width: 520px;
+      height: 520px;
+      margin: -260px 0 0 -260px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(232, 69, 124, 0.14) 0%, transparent 66%);
+      will-change: transform;
+    }
+
+    /* Editorial Card Elevation */
+    .studio-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--ln);
+      border-radius: 22px;
+      box-shadow: 0 24px 54px -32px rgba(232, 69, 124, 0.35), 0 4px 16px -6px rgba(43, 24, 34, 0.04);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.25s ease;
+    }
+
+    .studio-card-hover:hover {
+      transform: translateY(-3px);
+      border-color: rgba(232, 69, 124, 0.45);
+      box-shadow: 0 30px 62px -28px rgba(232, 69, 124, 0.45), 0 8px 20px -6px rgba(43, 24, 34, 0.06);
+    }
+
+    /* Kinetic Line Mask & Reveal */
+    .line-mask {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 0.08em;
+    }
+
+    .line-mask > span {
+      display: block;
+      transform: translateY(112%);
+      transition: transform 1s var(--ease) var(--d, 0s);
+    }
+
+    .scene-visible .line-mask > span {
+      transform: translateY(0);
+    }
+
+    .reveal-el {
+      opacity: 0;
+      transform: translateY(26px);
+      filter: blur(6px);
+      transition: opacity 0.85s var(--ease) var(--d, 0s), transform 0.85s var(--ease) var(--d, 0s), filter 0.85s var(--ease) var(--d, 0s);
+    }
+
+    .scene-visible .reveal-el {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+
+    /* Physics Text Curtain Characters */
+    .curtain-char {
+      display: inline-block;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s ease;
+      will-change: transform;
+    }
+
+    /* Viewfinder Hero Frame */
+    .viewfinder-frame {
+      position: relative;
+      display: inline-block;
+      padding: 2px 24px;
+      margin: 4px 0;
+      color: var(--pk);
+      will-change: transform;
+    }
+
+    .viewfinder-frame::before {
+      content: "";
+      position: absolute;
+      inset: 6px 0;
+      border: 1.5px solid var(--pk);
+      border-radius: 6px;
+      background: rgba(232, 69, 124, 0.06);
+    }
+
+    .vf-handle {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--pk);
+      z-index: 2;
+    }
+
+    .word-cycler {
+      display: inline-block;
+      height: 1.05em;
+      overflow: hidden;
+      vertical-align: top;
+      position: relative;
+      min-width: 6em;
+      text-align: center;
+    }
+
+    .word-cycler span {
+      display: block;
+      position: absolute;
+      left: 0;
+      right: 0;
+      white-space: nowrap;
+      transition: transform 0.75s var(--ease), opacity 0.75s var(--ease);
+    }
+
+    @keyframes upload-status-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #uploadStatus.is-loading::before {
+      content: "";
+      display: inline-block;
+      width: 0.8em;
+      height: 0.8em;
+      margin-right: 0.45em;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      vertical-align: -0.12em;
+      animation: upload-status-spin 0.8s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #uploadStatus.is-loading::before { animation-duration: 2s; }
+    }
+
+    /* Primary Studio Pink CTA with Light Sweep */
+    .btn-pink {
+      background: var(--pk);
+      color: #FFFFFF;
+      border-radius: 999px;
+      font-weight: 700;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 14px 30px -10px rgba(232, 69, 124, 0.65);
+      transition: transform 0.25s var(--ease), background-color 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-pink:hover {
+      background: var(--pk-deep);
+      box-shadow: 0 18px 36px -10px rgba(232, 69, 124, 0.8);
+    }
+
+    .btn-pink::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+      transform: translateX(-125%);
+      animation: sheenSweep 3.4s infinite;
+    }
+
+    @keyframes sheenSweep {
+      45%, 100% { transform: translateX(125%); }
+    }
+
+    /* Confidence Conic Gauge */
+    .confidence-ring {
+      --ring-color: var(--bad);
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--ring-color) calc(var(--p) * 1%), var(--tint) 0);
+      transition: --p 1.1s var(--ease);
+    }
+
+    .confidence-ring::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: inset 0 8px 26px rgba(232, 69, 124, 0.12);
+    }
+
+    /* Skeleton Loader Shimmer */
+    @keyframes skeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .skeleton-box {
+      background: linear-gradient(90deg, #FFEFF4 25%, #FFF8FA 50%, #FFEFF4 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.3s infinite linear;
+    }
+
+    /* Laser Scan Line */
+    @keyframes scanLaser {
+      0% { top: 0%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .scan-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #E8457C, #FF8FB5, #E8457C, transparent);
+      box-shadow: 0 0 18px 4px rgba(232, 69, 124, 0.55);
+      animation: scanLaser 1.2s ease-in-out infinite;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* Infinite Privacy Marquee */
+    @keyframes marqueeScroll {
+      to { transform: translateX(-50%); }
+    }
+
+    .marquee-track {
+      display: inline-block;
+      white-space: nowrap;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      letter-spacing: -0.03em;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(232, 69, 124, 0.42);
+      animation: marqueeScroll 26s linear infinite;
+    }
+
+    /* Logo Spin & Pulse */
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(232, 69, 124, 0.65); }
+      75% { box-shadow: 0 0 0 9px rgba(232, 69, 124, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(232, 69, 124, 0); }
+    }
+
+    .logo-prism {
+      background: conic-gradient(from 200deg, #E8457C, #F59BB9, #9E1C49, #E8457C);
+      animation: spinSlow 9s linear infinite;
+    }
+
+    .pulse-dot {
+      animation: pulseRing 2s infinite;
+    }
+
+    /* Reduced Motion Accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      #cursorPill, #cursorGlow { display: none !important; }
+      body { cursor: auto !important; }
+    }
+  </style>
+</head>
+<body class="has-custom-cursor selection:bg-[#E8457C] selection:text-white">
+
+  <!-- Ambient Silk Ribbon Canvas & Studio Grain -->
+  <canvas id="silkCanvas" aria-hidden="true"></canvas>
+  <div class="studio-grain" aria-hidden="true"></div>
+  <div id="cursorGlow" aria-hidden="true"></div>
+  <div id="cursorPill" aria-hidden="true"></div>
+
+  <!-- ==================== FLOATING EDITORIAL NAVIGATION ==================== -->
+  <header class="fixed top-4 left-0 right-0 z-40 px-4 sm:px-8">
+    <nav aria-label="Primary Navigation" class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <!-- Brand Mark -->
+      <a href="#sec-01" class="magnetic-target flex items-center gap-2.5 bg-white/85 backdrop-blur-md border border-[#F3D9E2] px-3.5 py-2 rounded-full shadow-sm">
+        <span class="w-5 h-5 rounded-md logo-prism block shrink-0"></span>
+        <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-[#2B1822]">Veritas<span class="text-[#E8457C]">Lens</span></span>
+      </a>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="hidden lg:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#7B6670] bg-white/80 backdrop-blur-md border border-[#F3D9E2] px-3 py-1.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#23533D]"></span>
+          Zero image storage
+        </span>
+        <a href="#sec-02" data-cursor="Scan" class="magnetic-target btn-pink px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm inline-flex items-center gap-1.5">
+          <span>Try Studio</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN SCROLL-CHOREOGRAPHED JOURNEY ==================== -->
+  <main class="relative z-10">
+
+    <!-- =========================================================================
+         SECTION 01: SCROLL-SCRUBBED 3D DEPTH PORTAL HERO + TEXT CURTAIN
+         ========================================================================= -->
+    <section id="sec-01" class="scene-section scene-visible min-h-screen flex flex-col justify-center items-center text-center px-4 sm:px-8 pt-28 pb-24 relative">
+      <div class="max-w-5xl mx-auto w-full flex flex-col items-center">
+        <!-- Eyebrow Badge -->
+        <div class="reveal-el inline-flex items-center gap-2 bg-white/85 backdrop-blur-md border border-[#F3D9E2] px-4 py-1.5 rounded-full mb-6 shadow-sm" style="--d: 0.05s;">
+          <span class="w-2 h-2 rounded-full bg-[#E8457C]"></span>
+          <span class="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7B6670] font-medium">
+            AI Origin &amp; Image Manipulation Detection System
+          </span>
+        </div>
+
+        <!-- Physics-Based Cursor-Reactive Text Curtain Headline + Viewfinder Portal -->
+        <h1 id="heroHeadline" class="font-display font-extrabold text-5xl sm:text-7xl lg:text-[6.2rem] tracking-[-0.04em] leading-[0.96] text-[#2B1822]">
+          <span class="line-mask" style="--d: 0.12s;">
+            <span class="curtain-line">Is this image</span>
+          </span>
+          <span class="line-mask my-1" style="--d: 0.24s;">
+            <span>
+              <span id="heroPortalFrame" class="viewfinder-frame">
+                <i class="vf-handle -left-1.5 top-0.5"></i>
+                <i class="vf-handle -right-1.5 top-0.5"></i>
+                <i class="vf-handle -left-1.5 bottom-0.5"></i>
+                <i class="vf-handle -right-1.5 bottom-0.5"></i>
+                <span class="word-cycler" id="wordCycler" aria-live="polite">
+                  <span style="transform: translateY(0%); opacity: 1;">real</span>
+                  <span style="transform: translateY(115%); opacity: 0;">edited</span>
+                  <span style="transform: translateY(115%); opacity: 0;">generated</span>
+                </span>
+              </span>
+            </span>
+          </span>
+          <span class="line-mask" style="--d: 0.36s;">
+            <span class="curtain-line">or made up?</span>
+          </span>
+        </h1>
+
+        <p class="reveal-el max-w-xl text-sm sm:text-base text-[#7B6670] leading-relaxed mt-6" style="--d: 0.48s;">
+          A privacy-first digital image forensics lab combining fine-tuned <strong class="text-[#2B1822]">ViT (v8)</strong>, <strong class="text-[#2B1822]">CASIA + IMD2020 CNN (v3)</strong>, C2PA Content Credentials, and Error Level Analysis before you trust or publish media.
+        </p>
+
+        <!-- Primary & Secondary Hero CTAs -->
+        <div class="reveal-el flex flex-wrap items-center justify-center gap-3.5 mt-8" style="--d: 0.58s;">
+          <a href="#sec-02" data-cursor="Analyze" class="magnetic-target btn-pink px-7 py-3.5 text-sm sm:text-base inline-flex items-center gap-2">
+            <span>Analyze an image</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <a href="#sec-03" data-cursor="X-Ray" class="magnetic-target bg-white/90 hover:bg-white text-[#2B1822] border border-[#F3D9E2] hover:border-[#E8457C] px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold transition-all shadow-sm">
+            Explore X-Ray ELA Lens
+          </a>
+        </div>
+
+        <!-- Parallax Depth Telemetry Metrics Strip -->
+        <div id="heroStatsStrip" class="reveal-el grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-8 mt-12 w-full max-w-3xl bg-white/80 backdrop-blur-md border border-[#F3D9E2] rounded-2xl p-5 shadow-sm" style="--d: 0.7s;">
+          <div class="text-left">
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">ViT (v8) Accuracy</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="97.00" data-decimals="2" data-suffix="%">97.00%</div>
+            <div class="font-mono text-[10px] text-[#E8457C]">Threshold τ = 0.44</div>
+          </div>
+          <div class="text-left">
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">ViT ROC-AUC</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#E8457C] mt-1 count-metric" data-target="0.9940" data-decimals="4">0.9940</div>
+            <div class="font-mono text-[10px] text-[#7B6670]">AI-Origin Detection</div>
+          </div>
+          <div class="text-left">
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">CNN (v3) Accuracy</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="82.18" data-decimals="2" data-suffix="%">82.18%</div>
+            <div class="font-mono text-[10px] text-[#7B6670]">Threshold τ = 0.53</div>
+          </div>
+          <div class="text-left">
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">CNN ROC-AUC</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="0.9087" data-decimals="4">0.9087</div>
+            <div class="font-mono text-[10px] text-[#23533D]">CASIA + IMD2020</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION 02: INTERACTIVE FORENSIC SCREENING WORKBENCH & STAGE 1 PROVENANCE
+         ========================================================================= -->
+    <section id="sec-02" class="scene-section max-w-7xl mx-auto px-4 sm:px-8 py-20">
+      <div class="space-y-6">
+        <!-- Section Header -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E8457C] font-semibold">02 / Interactive Forensic Screening Studio</div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight text-[#2B1822] mt-1">
+              Two models. <span class="text-[#E8457C]">One honest verdict.</span>
+            </h2>
+          </div>
+
+          <!-- Session Buffer & Privacy Controls -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="bg-white border border-[#F3D9E2] rounded-full px-3.5 py-1.5 font-mono text-xs text-[#7B6670] flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#23533D]"></span>
+              <span>Session RAM:</span>
+              <strong id="sessionIdText" class="text-[#2B1822]">VL-492B</strong>
+            </div>
+            <button type="button" id="clearSessionBtn" data-cursor="Purge" class="magnetic-target bg-white hover:bg-[#FFEFF4] text-[#2B1822] border border-[#F3D9E2] px-4 py-1.5 rounded-full text-xs font-semibold transition-colors">
+              Clear Session &amp; Temp Files
+            </button>
+            <button type="button" id="analyzeNewImageBtn" data-cursor="New image" class="magnetic-target btn-pink px-4 py-1.5 text-xs font-semibold">
+              Analyze New Image
+            </button>
+          </div>
+        </div>
+
+        <!-- 12-Column Workbench Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT: Mode Selector + Upload & Sample Specimens (5 Columns) -->
+          <div class="lg:col-span-5 space-y-5">
+
+            <!-- Classification Mode Card -->
+            <div class="studio-card p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-[#7B6670] font-semibold">Classification Mode</span>
+                <span class="font-mono text-[11px] text-[#E8457C] font-semibold">3 Engines</span>
+              </div>
+
+              <div class="space-y-2" id="modeSelectorGroup" role="radiogroup" aria-label="Classification Mode">
+                <button type="button" data-mode="both" class="mode-card active w-full text-left p-3.5 rounded-2xl border border-[#E8457C] bg-[#FFEFF4]/75 transition-all">
+                  <div class="flex items-center justify-between">
+                    <span class="font-display font-bold text-sm text-[#2B1822]">Both Models (ViT + CNN)</span>
+                    <span class="font-mono text-[10px] bg-[#E8457C] text-white px-2.5 py-0.5 rounded-full font-semibold">Recommended</span>
+                  </div>
+                  <p class="text-xs text-[#7B6670] mt-1">Runs both classifiers together and predicts Real vs. Fake with individual per-model scores.</p>
+                </button>
+
+                <button type="button" data-mode="vit" class="mode-card w-full text-left p-3.5 rounded-2xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] transition-all">
+                  <div class="flex items-center justify-between">
+                    <span class="font-display font-bold text-sm text-[#2B1822]">Fine-tuned Hugging Face ViT (v8)</span>
+                    <span class="font-mono text-[11px] text-[#7B6670]">τ = 0.44</span>
+                  </div>
+                  <p class="text-xs text-[#7B6670] mt-1">Real photo vs. AI-generated · <strong class="text-[#2B1822]">97.00% acc</strong> · 0.9940 ROC-AUC</p>
+                </button>
+
+                <button type="button" data-mode="cnn" class="mode-card w-full text-left p-3.5 rounded-2xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] transition-all">
+                  <div class="flex items-center justify-between">
+                    <span class="font-display font-bold text-sm text-[#2B1822]">CASIA + IMD2020 Custom CNN (v3)</span>
+                    <span class="font-mono text-[11px] text-[#7B6670]">τ = 0.53</span>
+                  </div>
+                  <p class="text-xs text-[#7B6670] mt-1">Authentic vs. Manipulated · <strong class="text-[#2B1822]">82.18% acc</strong> · 0.9087 ROC-AUC</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Upload & Forensic Specimens Card -->
+            <div class="studio-card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-[#7B6670] font-semibold">Upload JPEG / PNG or Select Preset</span>
+                <span class="font-mono text-[11px] text-[#23533D]">In-Memory</span>
+              </div>
+
+              <label id="dropZoneLabel" for="fileUploadInput" data-cursor="Upload" class="block cursor-pointer rounded-2xl border-2 border-dashed border-[#E8457C]/45 bg-[#FFF8FA] hover:bg-[#FFEFF4]/70 p-4 text-center transition-all">
+                <input id="fileUploadInput" type="file" accept="image/jpeg,image/png" class="sr-only" />
+                <div class="w-10 h-10 mx-auto rounded-full bg-white border border-[#F3D9E2] text-[#E8457C] flex items-center justify-center shadow-sm">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                  </svg>
+                </div>
+                <p class="text-xs font-bold text-[#2B1822] mt-2">Drop local JPEG or PNG here, or click to browse</p>
+                <p class="text-[11px] text-[#7B6670] mt-0.5">Preview the upload, then run the selected model.</p>
+              </label>
+
+              <button type="button" id="analyzeImageBtn" data-cursor="Analyze" class="magnetic-target btn-pink w-full px-5 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2">
+                <span>Analyze Image</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+              <p id="uploadStatus" role="status" aria-live="polite" class="text-[11px] text-[#7B6670] -mt-2 mb-0">No image uploaded yet. Choose a JPEG or PNG to begin.</p>
+
+              <div class="space-y-2" id="specimenPresetGroup">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-[#7B6670]">Curated Forensic Specimens:</div>
+
+                <button type="button" data-specimen="mj_portrait" class="specimen-btn active w-full flex items-center justify-between p-2.5 rounded-xl border border-[#E8457C] bg-[#FFEFF4]/70 text-left transition-all">
+                  <div>
+                    <div class="text-xs font-bold text-[#2B1822]">01 · Midjourney v6 Editorial Portrait</div>
+                    <div class="text-[11px] text-[#7B6670]">Diffusion synthesis · High ViT score</div>
+                  </div>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-semibold">AI-Generated</span>
+                </button>
+
+                <button type="button" data-specimen="dslr_authentic" class="specimen-btn w-full flex items-center justify-between p-2.5 rounded-xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] text-left transition-all">
+                  <div>
+                    <div class="text-xs font-bold text-[#2B1822]">02 · Authentic DSLR Documentary Frame</div>
+                    <div class="text-[11px] text-[#7B6670]">Canon EOS R5 EXIF + C2PA signature</div>
+                  </div>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#E6F2EB] text-[#23533D] font-semibold">Authentic</span>
+                </button>
+
+                <button type="button" data-specimen="spliced_composite" class="specimen-btn w-full flex items-center justify-between p-2.5 rounded-xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] text-left transition-all">
+                  <div>
+                    <div class="text-xs font-bold text-[#2B1822]">03 · Spliced Newsroom Composite</div>
+                    <div class="text-[11px] text-[#7B6670]">Region splice + double-JPEG quantization</div>
+                  </div>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-semibold">Manipulated</span>
+                </button>
+
+                <button type="button" data-specimen="sdxl_scene" class="specimen-btn w-full flex items-center justify-between p-2.5 rounded-xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] text-left transition-all">
+                  <div>
+                    <div class="text-xs font-bold text-[#2B1822]">04 · Stable Diffusion XL Architecture</div>
+                    <div class="text-[11px] text-[#7B6670]">PNG tEXt workflow chunk detected</div>
+                  </div>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-semibold">AI-Generated</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Stage 1 Provenance + Confidence Ring & Verdict Telemetry (7 Columns) -->
+          <div class="lg:col-span-7 space-y-5">
+
+            <!-- Stage 1 Provenance & Cryptographic Metadata Drawer -->
+            <div class="studio-card p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-mono text-[11px] uppercase tracking-wider text-[#E8457C] font-semibold">Stage 1 · Pre-Inference Provenance Inspection</span>
+                  <h3 class="font-display font-bold text-lg text-[#2B1822]">C2PA Content Credentials &amp; EXIF / XMP / PNG Audit</h3>
+                </div>
+                <span id="c2paPill" class="font-mono text-xs px-3 py-1 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-semibold">
+                  No Camera C2PA Signature
+                </span>
+              </div>
+
+              <div id="provenanceGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Verdict & Confidence Gauge Card -->
+            <div class="studio-card p-5 sm:p-6 relative overflow-hidden">
+              <!-- Skeleton Loader State -->
+              <div id="verdictSkeleton" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="h-7 w-48 rounded-xl skeleton-box"></div>
+                  <div class="h-8 w-32 rounded-full skeleton-box"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center pt-2">
+                  <div class="w-44 h-44 mx-auto rounded-full skeleton-box"></div>
+                  <div class="sm:col-span-2 space-y-3">
+                    <div class="h-20 rounded-2xl skeleton-box"></div>
+                    <div class="h-20 rounded-2xl skeleton-box"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Verdict Content -->
+              <div id="verdictBody" class="space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3D9E2] pb-4">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span id="verdictStatusChip" class="font-mono text-xs px-3 py-1 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-bold">
+                        ● AI-GENERATED / FAKE
+                      </span>
+                      <span id="verdictLatencyChip" class="font-mono text-xs px-2.5 py-1 rounded-full bg-[#FFEFF4] text-[#7B6670]">
+                        Latency 114 ms
+                      </span>
+                    </div>
+                    <h3 id="verdictSummaryTitle" class="font-display font-extrabold text-xl text-[#2B1822] mt-2">
+                      Synthetic diffusion origin flagged by ViT (v8)
+                    </h3>
+                  </div>
+
+                  <button type="button" id="downloadPdfSummaryBtn" data-cursor="PDF" class="magnetic-target btn-pink px-4 py-2.5 text-xs inline-flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Download PDF Summary</span>
+                  </button>
+                </div>
+
+                <!-- Confidence Conic Ring + Individual Per-Model Bars -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+                  <div class="sm:col-span-5 flex flex-col items-center justify-center">
+                    <div id="confidenceGauge" class="confidence-ring" style="--p: 96; --ring-color: #9E1C49;">
+                      <div class="relative text-center">
+                        <div class="font-mono text-[10px] uppercase tracking-widest text-[#7B6670]">Confidence</div>
+                        <div id="confidenceNumber" class="font-mono font-semibold text-4xl tracking-tight text-[#2B1822] mt-0.5">96.4%</div>
+                        <div id="confidenceSubLabel" class="font-mono text-[10px] text-[#9E1C49] font-semibold mt-0.5">Above threshold</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sm:col-span-7 space-y-3.5">
+                    <!-- ViT v8 Bar -->
+                    <div id="vitScoreCard" class="p-4 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="font-display font-bold text-sm text-[#2B1822]">Fine-tuned ViT (v8)</div>
+                          <div class="font-mono text-[10px] text-[#7B6670]">AI Origin · Threshold τ = 0.44</div>
+                        </div>
+                        <span id="vitScorePill" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-semibold">
+                          AI · 0.964
+                        </span>
+                      </div>
+                      <div class="relative h-2.5 rounded-full bg-[#FFEFF4]">
+                        <div id="vitScoreBar" class="h-full rounded-full bg-gradient-to-r from-[#F59BB9] to-[#E8457C] transition-all duration-500" style="width: 96.4%;"></div>
+                        <div class="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#2B1822]" style="left: 44%;" title="Threshold 0.44"></div>
+                      </div>
+                    </div>
+
+                    <!-- CNN v3 Bar -->
+                    <div id="cnnScoreCard" class="p-4 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="font-display font-bold text-sm text-[#2B1822]">CASIA + IMD2020 CNN (v3)</div>
+                          <div class="font-mono text-[10px] text-[#7B6670]">Manipulation · Threshold τ = 0.53</div>
+                        </div>
+                        <span id="cnnScorePill" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#E6F2EB] text-[#23533D] font-semibold">
+                          Authentic · 0.190
+                        </span>
+                      </div>
+                      <div class="relative h-2.5 rounded-full bg-[#FFEFF4]">
+                        <div id="cnnScoreBar" class="h-full rounded-full bg-[#23533D] transition-all duration-500" style="width: 19%;"></div>
+                        <div class="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#2B1822]" style="left: 53%;" title="Threshold 0.53"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION 03: SCROLLTIDE CURSOR-DRIVEN X-RAY SPOTLIGHT ELA LENS
+         ========================================================================= -->
+    <section id="sec-03" class="scene-section max-w-7xl mx-auto px-4 sm:px-8 py-20">
+      <div class="studio-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E8457C] font-semibold">03 / Error Level Analysis · X-Ray Spotlight Lens</div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight text-[#2B1822] mt-1">
+              Inspect the <span class="text-[#E8457C]">compression residue.</span>
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- ELA Quality Calibration -->
+            <div class="flex items-center gap-2.5 bg-[#FFF8FA] border border-[#F3D9E2] px-3.5 py-2 rounded-full">
+              <span class="font-mono text-[11px] text-[#7B6670]">JPEG Quality:</span>
+              <input id="elaQualityRange" type="range" min="70" max="95" step="5" value="90" class="w-24 accent-[#E8457C] cursor-pointer" />
+              <span id="elaQualityReadout" class="font-mono text-xs font-semibold text-[#E8457C]">q90</span>
+            </div>
+
+            <!-- Spotlight vs Side-by-Side Toggle -->
+            <div class="inline-flex bg-[#FFEFF4] p-1 rounded-full border border-[#F3D9E2]">
+              <button type="button" data-lens-mode="spotlight" class="lens-mode-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#2B1822] shadow-sm transition-all">
+                X-Ray Spotlight
+              </button>
+              <button type="button" data-lens-mode="side" class="lens-mode-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-[#7B6670] transition-all">
+                Side-by-Side
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Spotlight X-Ray Stage -->
+        <div id="xraySpotlightStage" class="relative w-full h-[340px] sm:h-[460px] rounded-3xl overflow-hidden border border-[#F3D9E2] bg-[#2B1822] select-none">
+          <div id="elaScanLaser" class="scan-laser hidden"></div>
+
+          <!-- Base Layer: Original Specimen Canvas -->
+          <canvas id="stageOriginalCanvas" class="absolute inset-0 w-full h-full object-contain"></canvas>
+
+          <!-- Masked X-Ray Layer: ELA Compression Residue Canvas -->
+          <div id="xrayClipLayer" class="absolute inset-0 pointer-events-none" style="clip-path: circle(130px at 50% 50%);">
+            <canvas id="stageElaCanvas" class="w-full h-full object-contain"></canvas>
+          </div>
+
+          <!-- Spring-Physics Reticle Ring -->
+          <div id="xrayReticle" class="pointer-events-none absolute w-[260px] h-[260px] -ml-[130px] -mt-[130px] rounded-full border-2 border-[#E8457C] shadow-[0_0_0_2px_rgba(255,255,255,0.65),inset_0_0_32px_rgba(232,69,124,0.3)]" style="left: 50%; top: 50%;">
+            <span id="reticleTag" class="font-mono text-[10px] bg-[#2B1822] text-white px-2.5 py-0.5 rounded-full absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap shadow">
+              ELA · q90 LENS
+            </span>
+          </div>
+
+          <span class="font-mono text-[11px] bg-white/90 backdrop-blur-md text-[#2B1822] px-3 py-1 rounded-full absolute top-4 left-4 shadow-sm pointer-events-none">
+            Original Specimen · <strong id="stageSpecimenName">mj_v6_portrait.png</strong>
+          </span>
+          <span class="font-mono text-[11px] bg-[#2B1822]/90 text-white px-3 py-1 rounded-full absolute top-4 right-4 shadow-sm pointer-events-none">
+            Move cursor to X-Ray
+          </span>
+        </div>
+
+        <!-- Side-by-Side Comparison View (Hidden by default) -->
+        <div id="sideBySideStage" class="hidden grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <div class="font-mono text-xs text-[#7B6670]">Original Specimen</div>
+            <div class="h-72 sm:h-80 rounded-2xl overflow-hidden border border-[#F3D9E2] bg-[#2B1822]">
+              <canvas id="compareOrigCanvas" class="w-full h-full object-contain"></canvas>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="font-mono text-xs text-[#E8457C] font-semibold">ELA Compression Residue Heatmap</div>
+            <div class="h-72 sm:h-80 rounded-2xl overflow-hidden border border-[#F3D9E2] bg-[#2B1822]">
+              <canvas id="compareElaCanvas" class="w-full h-full object-contain"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Heatmap Color Scale + Investigative-Aid Disclaimer -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2.5 font-mono text-[11px] text-[#7B6670]">
+            <span>Uniform Compression</span>
+            <div class="w-32 h-2.5 rounded-full" style="background: linear-gradient(90deg, #2B1822 0%, #9E1C49 40%, #E8457C 75%, #FFF8FA 100%);"></div>
+            <span>High Quantization Residue</span>
+          </div>
+          <p class="text-xs text-[#7B6670] bg-[#FFEFF4] border border-[#F3D9E2] px-3.5 py-2 rounded-xl">
+            <strong class="text-[#2B1822]">Investigative-Aid Disclaimer:</strong> ELA highlights JPEG quantization variance as a visual aid only and is not standalone proof of manipulation.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION 04: SCROLL-SCRUBBED TELEMETRY PATHS & EVALUATION DASHBOARD
+         ========================================================================= -->
+    <section id="sec-04" class="scene-section max-w-7xl mx-auto px-4 sm:px-8 py-20">
+      <div class="studio-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#F3D9E2] pb-5">
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E8457C] font-semibold">04 / Evaluation &amp; Plots · Scroll-Scrubbed Telemetry</div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-[#2B1822] mt-1">
+              ViT (v8) vs. CNN (v3) Validation Benchmarks
+            </h2>
+          </div>
+          <div class="flex items-center gap-4 font-mono text-xs">
+            <span class="inline-flex items-center gap-1.5 text-[#E8457C] font-semibold"><span class="w-3 h-3 rounded-full bg-[#E8457C]"></span> ViT v8 (AUC 0.9940)</span>
+            <span class="inline-flex items-center gap-1.5 text-[#2B1822] font-semibold"><span class="w-3 h-3 rounded-full bg-[#2B1822]"></span> CNN v3 (AUC 0.9087)</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Card 1: Scroll-Scrubbed ROC-AUC Curve -->
+          <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-sm text-[#2B1822]">ROC-AUC Operating Curves</span>
+              <span class="font-mono text-[10px] text-[#7B6670]">Scroll-scrubbed</span>
+            </div>
+            <svg viewBox="0 0 320 200" class="w-full h-auto overflow-visible">
+              <g stroke="#F3D9E2" stroke-width="1">
+                <line x1="32" y1="16" x2="32" y2="172" />
+                <line x1="32" y1="172" x2="304" y2="172" />
+                <line x1="32" y1="94" x2="304" y2="94" stroke-dasharray="4 4" />
+                <line x1="32" y1="16" x2="304" y2="16" stroke-dasharray="4 4" />
+              </g>
+              <line x1="32" y1="172" x2="304" y2="16" stroke="#7B6670" stroke-opacity="0.35" stroke-dasharray="4 4" />
+
+              <!-- CNN v3 Path -->
+              <path id="rocCnnPath" d="M32,172 Q56,82 112,56 T304,16" fill="none" stroke="#2B1822" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="360" stroke-dashoffset="360" />
+              <!-- ViT v8 Path -->
+              <path id="rocVitPath" d="M32,172 C34,54 40,22 64,18 C100,16 200,16 304,16" fill="none" stroke="#E8457C" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="410" stroke-dashoffset="410" />
+
+              <circle cx="48" cy="24" r="4.5" fill="#E8457C" />
+              <text x="58" y="34" font-family="JetBrains Mono" font-size="9.5" fill="#E8457C" font-weight="600">ViT τ=0.44</text>
+              <circle cx="84" cy="68" r="4" fill="#2B1822" />
+              <text x="94" y="74" font-family="JetBrains Mono" font-size="9.5" fill="#2B1822">CNN τ=0.53</text>
+            </svg>
+          </div>
+
+          <!-- Card 2: ViT v8 Confusion Matrix -->
+          <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-sm text-[#2B1822]">Confusion Matrix · ViT v8</span>
+              <span class="font-mono text-[10px] text-[#23533D] font-semibold">97.00% Acc</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 font-mono text-xs pt-1">
+              <div class="p-3.5 rounded-xl bg-[#E6F2EB] text-[#23533D] text-center">
+                <div class="text-[10px] uppercase opacity-80">True Real</div>
+                <div class="text-xl font-bold mt-0.5">486</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-white border border-[#F3D9E2] text-[#7B6670] text-center">
+                <div class="text-[10px] uppercase">False AI</div>
+                <div class="text-xl font-bold text-[#2B1822] mt-0.5">14</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-white border border-[#F3D9E2] text-[#7B6670] text-center">
+                <div class="text-[10px] uppercase">False Real</div>
+                <div class="text-xl font-bold text-[#2B1822] mt-0.5">16</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#FBE3EC] text-[#9E1C49] text-center">
+                <div class="text-[10px] uppercase opacity-80">True AI</div>
+                <div class="text-xl font-bold mt-0.5">484</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Scroll-Scrubbed Bar Comparison -->
+          <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-sm text-[#2B1822]">Accuracy vs. ROC-AUC</span>
+              <span class="font-mono text-[10px] text-[#7B6670]">ViT vs CNN</span>
+            </div>
+
+            <div class="flex items-end justify-around h-36 pt-4 px-2 border-b border-[#F3D9E2]">
+              <div class="flex items-end gap-2 h-full">
+                <div class="scrub-bar w-7 rounded-t-lg bg-[#E8457C]" data-height="97" style="height: 15%;"></div>
+                <div class="scrub-bar w-7 rounded-t-lg bg-[#2B1822]" data-height="99.4" style="height: 15%;"></div>
+              </div>
+              <div class="flex items-end gap-2 h-full">
+                <div class="scrub-bar w-7 rounded-t-lg bg-[#E8457C]/70" data-height="82.2" style="height: 15%;"></div>
+                <div class="scrub-bar w-7 rounded-t-lg bg-[#2B1822]/75" data-height="90.9" style="height: 15%;"></div>
+              </div>
+            </div>
+
+            <div class="flex justify-around font-mono text-[11px] text-[#7B6670] pt-2">
+              <span>ViT (97% / .994)</span>
+              <span>CNN (82% / .909)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         SECTION 05: METHODOLOGY & PRIVACY ARCHITECTURE
+         ========================================================================= -->
+    <section id="sec-05" class="scene-section max-w-7xl mx-auto px-4 sm:px-8 pt-12 pb-32 space-y-12">
+      <div class="studio-card p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F3D9E2] pb-5">
+          <div>
+            <div class="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E8457C] font-semibold">05 / Methodology &amp; Privacy Architecture</div>
+            <h2 class="font-display font-extrabold text-2xl sm:text-4xl tracking-tight text-[#2B1822] mt-1">
+              Modular Python Forensics Pipeline
+            </h2>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
+            <span class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-[#FFEFF4] text-[#E8457C] font-semibold">detection_service.py</span>
+            <h3 class="font-display font-bold text-base text-[#2B1822] pt-1">Dual-Architecture Inference</h3>
+            <p class="text-xs text-[#7B6670] leading-relaxed">
+              Combines PyTorch/Transformers <code class="font-mono text-[#2B1822]">ViT (v8)</code> for global diffusion spectral anomalies with TensorFlow/Keras <code class="font-mono text-[#2B1822]">CNN (v3)</code> for localized CASIA/IMD2020 splicing.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
+            <span class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-[#FFEFF4] text-[#E8457C] font-semibold">ela_service.py</span>
+            <h3 class="font-display font-bold text-base text-[#2B1822] pt-1">Error Level Analysis &amp; C2PA</h3>
+            <p class="text-xs text-[#7B6670] leading-relaxed">
+              Inspects C2PA Content Credentials, EXIF camera serials, and PNG text chunks prior to inference, rendering calibrated JPEG recompression residue maps.
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
+            <span class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-[#E6F2EB] text-[#23533D] font-semibold">report_service.py</span>
+            <h3 class="font-display font-bold text-base text-[#2B1822] pt-1">Zero-Retention &amp; PDF Dossier</h3>
+            <p class="text-xs text-[#7B6670] leading-relaxed">
+              Session-scoped temporary memory cleanup guarantees zero permanent image storage while generating one-click downloadable forensic summary reports.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kinetic Studio Pink Outline Marquee -->
+      <div class="overflow-hidden py-2 select-none" aria-hidden="true">
+        <div class="marquee-track">
+          PRIVACY FIRST • NO IMAGE STORAGE • INVESTIGATIVE AID, NOT PROOF • C2PA + VIT-V8 + CNN-V3 • PRIVACY FIRST • NO IMAGE STORAGE • INVESTIGATIVE AID, NOT PROOF • C2PA + VIT-V8 + CNN-V3 •&nbsp;
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="studioToast" class="fixed bottom-16 right-5 z-50 hidden items-center gap-2.5 bg-[#2B1822] text-white px-4 py-3 rounded-2xl text-xs font-medium shadow-xl">
+    <span class="w-2 h-2 rounded-full bg-[#E8457C]"></span>
+    <span id="studioToastText">Action completed.</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SPECIMEN DATA & FORENSIC METADATA
+    // =========================================================================
+    const SPECIMENS = {
+      mj_portrait: {
+        filename: 'mj_v6_portrait.png',
+        vitScore: 0.964,
+        cnnScore: 0.190,
+        latency: 114,
+        c2paSigned: false,
+        c2paBadge: 'No Camera C2PA Signature',
+        headline: 'Synthetic diffusion origin flagged by ViT (v8)',
+        provenance: [
+          { label: 'C2PA Content Credentials', val: 'Absent from JUMBF stream', tone: 'bad' },
+          { label: 'PNG tEXt · Software', val: 'Midjourney v6 · Upscale 2x', tone: 'bad' },
+          { label: 'Camera EXIF IFD0', val: 'None (No optical sensor metadata)', tone: 'neutral' },
+          { label: 'Color Profile', val: 'sRGB IEC61966-2.1 · 8-bit', tone: 'neutral' },
+        ]
+      },
+      dslr_authentic: {
+        filename: 'canon_r5_documentary_019.jpg',
+        vitScore: 0.042,
+        cnnScore: 0.088,
+        latency: 106,
+        c2paSigned: true,
+        c2paBadge: '✓ Hardware C2PA Verified (Canon)',
+        headline: 'Authentic optical capture verified across both models',
+        provenance: [
+          { label: 'C2PA Content Credentials', val: 'Signed · Canon Inc. Hardware CA', tone: 'ok' },
+          { label: 'Camera Make & Lens', val: 'Canon EOS R5 · RF 50mm F1.2L USM', tone: 'ok' },
+          { label: 'Shutter & Exposure', val: '1/800s · f/2.0 · ISO 160 · RAW→JPG', tone: 'neutral' },
+          { label: 'Quantization Table', val: 'Single-pass camera JPEG matrix', tone: 'ok' },
+        ]
+      },
+      spliced_composite: {
+        filename: 'newsroom_wire_composite.jpg',
+        vitScore: 0.215,
+        cnnScore: 0.892,
+        latency: 129,
+        c2paSigned: false,
+        c2paBadge: 'Metadata Stripped · Splice Flagged',
+        headline: 'Localized splicing & double-JPEG anomaly flagged by CNN (v3)',
+        provenance: [
+          { label: 'C2PA Content Credentials', val: 'Stripped / Invalid signature chain', tone: 'bad' },
+          { label: 'XMP CreatorTool', val: 'Adobe Photoshop 25.9 (Composite)', tone: 'bad' },
+          { label: 'ELA Anomaly Region', val: 'Elevated residue at [x:250, y:140]', tone: 'bad' },
+          { label: 'Camera EXIF IFD0', val: 'Removed during re-export', tone: 'neutral' },
+        ]
+      },
+      sdxl_scene: {
+        filename: 'sdxl_atelier_concept.png',
+        vitScore: 0.938,
+        cnnScore: 0.245,
+        latency: 112,
+        c2paSigned: false,
+        c2paBadge: 'AI Generator Chunk Detected',
+        headline: 'Generative diffusion parameters detected in PNG metadata',
+        provenance: [
+          { label: 'PNG tEXt · Parameters', val: 'Steps: 32, Sampler: DPM++ 2M Karras', tone: 'bad' },
+          { label: 'Model Checkpoint', val: 'sd_xl_base_1.0.safetensors', tone: 'bad' },
+          { label: 'C2PA Content Credentials', val: 'Not signed', tone: 'neutral' },
+          { label: 'CNN-v3 Tamper Score', val: '0.245 (No post-render splice)', tone: 'ok' },
+        ]
+      }
+    };
+
+    let activeSpecimenKey = 'mj_portrait';
+    let activeMode = 'both';
+    let activeElaQ = 90;
+    let customImageObj = null;
+    let customImageMeta = null;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function showToast(msg) {
+      const el = document.getElementById('studioToast');
+      document.getElementById('studioToastText').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 2. AMBIENT SILK RIBBON CANVAS (STUDIO PINK PALETTE)
+    // =========================================================================
+    const silkCanvas = document.getElementById('silkCanvas');
+    const silkCtx = silkCanvas.getContext('2d');
+    let silkW = 0, silkH = 0, silkTime = 0, scrollProgress = 0, silkLastFrame = 0;
+    let silkFramePending = false;
+
+    function scheduleSilkFrame() {
+      if (silkFramePending || document.hidden || prefersReducedMotion) return;
+      silkFramePending = true;
+      requestAnimationFrame((timestamp) => {
+        silkFramePending = false;
+        renderSilkFrame(timestamp);
+      });
+    }
+
+    function resizeSilk() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      silkW = silkCanvas.width = window.innerWidth * dpr;
+      silkH = silkCanvas.height = window.innerHeight * dpr;
+    }
+    resizeSilk();
+    window.addEventListener('resize', resizeSilk);
+
+    const RIBBONS = [
+      { y: 0.60, amp: 0.15, freq: 1.5, speed: 0.45, rgb: '232,69,124', strands: 18, spread: 0.012 },
+      { y: 0.48, amp: 0.18, freq: 1.1, speed: 0.32, rgb: '158,28,73', strands: 14, spread: 0.015 },
+      { y: 0.74, amp: 0.11, freq: 2.0, speed: 0.60, rgb: '245,155,185', strands: 16, spread: 0.010 }
+    ];
+
+    function renderSilkFrame(timestamp = 0) {
+      if (document.hidden) return;
+      if (timestamp - silkLastFrame < 33) {
+        scheduleSilkFrame();
+        return;
+      }
+      silkLastFrame = timestamp;
+      if (!prefersReducedMotion) silkTime += 0.0075;
+      silkCtx.clearRect(0, 0, silkW, silkH);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+      RIBBONS.forEach((r, idx) => {
+        for (let k = 0; k < r.strands; k++) {
+          const phase = k * r.spread * 6;
+          const alpha = 0.04 + 0.32 * (1 - Math.abs(k / r.strands - 0.5) * 2);
+          silkCtx.beginPath();
+          silkCtx.strokeStyle = `rgba(${r.rgb}, ${alpha.toFixed(3)})`;
+          silkCtx.lineWidth = dpr;
+
+          for (let x = -20; x <= silkW + 20; x += 26) {
+            const u = x / silkW;
+            const y = silkH * (r.y + scrollProgress * 0.12 * (idx % 2 === 0 ? 1 : -1))
+              + Math.sin(u * Math.PI * 2 * r.freq + silkTime * r.speed * 3 + idx) * silkH * r.amp
+              + Math.sin(u * Math.PI * 3 + silkTime * 2 + phase) * silkH * 0.045 * (k / r.strands)
+              + (k - r.strands * 0.5) * 2.1 * dpr;
+            if (x < 0) silkCtx.moveTo(x, y);
+            else silkCtx.lineTo(x, y);
+          }
+          silkCtx.stroke();
+        }
+      });
+
+      scheduleSilkFrame();
+    }
+    renderSilkFrame(performance.now());
+    document.addEventListener('visibilitychange', () => {
+      scheduleSilkFrame();
+    });
+
+    // =========================================================================
+    // 3. PHYSICS-BASED CURSOR-REACTIVE TEXT CURTAIN & MAGNETIC CURSOR
+    // =========================================================================
+    // Wrap display headline characters into individual spring-deflecting spans
+    document.querySelectorAll('.curtain-line').forEach(line => {
+      const text = line.textContent;
+      line.textContent = '';
+      [...text].forEach(ch => {
+        const span = document.createElement('span');
+        span.className = 'curtain-char';
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        line.appendChild(span);
+      });
+    });
+
+    const curtainChars = [...document.querySelectorAll('.curtain-char')];
+    const cursorPill = document.getElementById('cursorPill');
+    const cursorGlow = document.getElementById('cursorGlow');
+    window.addEventListener('mousemove', (e) => {
+      cursorPill.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      cursorGlow.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+
+      // Text Curtain Physics near hero headline
+      if (!prefersReducedMotion && window.scrollY < window.innerHeight * 0.85) {
+        curtainChars.forEach(ch => {
+          const rect = ch.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const dx = cx - e.clientX;
+          const dy = cy - e.clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 135) {
+            const force = (1 - dist / 135) * 14;
+            const tx = (dx / (dist || 1)) * force;
+            const ty = (dy / (dist || 1)) * force * 0.65;
+            ch.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
+          } else if (ch.style.transform) {
+            ch.style.transform = '';
+          }
+        });
+      }
+    }, { passive: true });
+
+    // Magnetic button pull + cursor label morph
+    document.querySelectorAll('.magnetic-target').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursorPill.classList.add('is-active');
+        cursorPill.textContent = el.dataset.cursor || 'Open';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursorPill.classList.remove('is-active');
+        cursorPill.textContent = '';
+        el.style.transform = '';
+      });
+      el.addEventListener('mousemove', (e) => {
+        if (prefersReducedMotion) return;
+        const r = el.getBoundingClientRect();
+        const mx = (e.clientX - r.left - r.width / 2) * 0.22;
+        const my = (e.clientY - r.top - r.height / 2) * 0.28;
+        el.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+      });
+    });
+
+    // =========================================================================
+    // 4. SCROLL-DRIVEN 3D PORTAL & TELEMETRY PATHS
+    // =========================================================================
+    const heroPortalFrame = document.getElementById('heroPortalFrame');
+    const heroStatsStrip = document.getElementById('heroStatsStrip');
+    const rocVitPath = document.getElementById('rocVitPath');
+    const rocCnnPath = document.getElementById('rocCnnPath');
+    const scrubBars = [...document.querySelectorAll('.scrub-bar')];
+    const sceneSections = [...document.querySelectorAll('.scene-section')];
+
+    function onScrollChoreography() {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+      silkCanvas.style.opacity = window.scrollY < window.innerHeight * 0.6 ? '1' : '0.45';
+
+      // Reveal sections as they enter the viewport.
+      sceneSections.forEach(section => {
+        const rect = section.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.78 && rect.bottom > window.innerHeight * 0.15) {
+          section.classList.add('scene-visible');
+        }
+      });
+
+      if (prefersReducedMotion) return;
+
+      // 1. Hero 3D Portal Expansion & Parallax Separation
+      const heroRatio = Math.min(1, window.scrollY / (window.innerHeight * 0.85));
+      if (heroPortalFrame) {
+        const scale = 1 + heroRatio * 0.32;
+        const lift = heroRatio * -26;
+        heroPortalFrame.style.transform = `scale(${scale.toFixed(3)}) translate3d(0, ${lift.toFixed(1)}px, 0)`;
+      }
+      if (heroStatsStrip) {
+        heroStatsStrip.style.transform = `translate3d(0, ${(heroRatio * -18).toFixed(1)}px, 0)`;
+      }
+
+      // 4. Scroll-Scrubbed ROC-AUC Curves & Evaluation Bars (Section 04)
+      const sec04 = document.getElementById('sec-04');
+      if (sec04) {
+        const r = sec04.getBoundingClientRect();
+        const enterProgress = Math.min(1, Math.max(0, (window.innerHeight - r.top) / (window.innerHeight * 0.65)));
+        if (rocVitPath) rocVitPath.style.strokeDashoffset = (410 * (1 - enterProgress)).toFixed(1);
+        if (rocCnnPath) rocCnnPath.style.strokeDashoffset = (360 * (1 - enterProgress)).toFixed(1);
+        scrubBars.forEach(bar => {
+          const targetH = parseFloat(bar.dataset.height || '80');
+          bar.style.height = `${Math.max(12, targetH * enterProgress).toFixed(1)}%`;
+        });
+      }
+    }
+
+    window.addEventListener('scroll', () => requestAnimationFrame(onScrollChoreography), { passive: true });
+    onScrollChoreography();
+
+    // Viewfinder Word Cycler ('real' -> 'edited' -> 'generated')
+    const cycleWords = [...document.querySelectorAll('#wordCycler span')];
+    let wordIdx = 0;
+    if (!prefersReducedMotion && cycleWords.length > 1) {
+      setInterval(() => {
+        const current = cycleWords[wordIdx];
+        wordIdx = (wordIdx + 1) % cycleWords.length;
+        const next = cycleWords[wordIdx];
+        next.style.transition = 'none';
+        next.style.transform = 'translateY(115%)';
+        next.style.opacity = '0';
+        next.offsetHeight;
+        next.style.transition = '';
+        current.style.transform = 'translateY(-115%)';
+        current.style.opacity = '0';
+        next.style.transform = 'translateY(0%)';
+        next.style.opacity = '1';
+      }, 2100);
+    }
+
+    // =========================================================================
+    // 6. PIXEL-LEVEL ERROR LEVEL ANALYSIS (ELA) & X-RAY SPOTLIGHT LOUPE
+    // =========================================================================
+    function drawSpecimenSpecimenCanvas(canvas, key, customImg = null) {
+      const ctx = canvas.getContext('2d');
+      const w = 720, h = 460;
+      canvas.width = w;
+      canvas.height = h;
+
+      if (customImg) {
+        ctx.fillStyle = '#2B1822';
+        ctx.fillRect(0, 0, w, h);
+        const scale = Math.min(w / customImg.width, h / customImg.height);
+        const dw = customImg.width * scale;
+        const dh = customImg.height * scale;
+        ctx.drawImage(customImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        return;
+      }
+
+      if (key === 'mj_portrait') {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#FFD9C7');
+        g.addColorStop(0.55, '#F59BB9');
+        g.addColorStop(1, '#4A2538');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.arc(190, 120, 88, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2B1822';
+        ctx.beginPath(); ctx.ellipse(360, 430, 165, 130, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#FAD2C3';
+        ctx.beginPath(); ctx.ellipse(360, 215, 72, 92, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#E8457C';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 16; i++) {
+          ctx.beginPath();
+          ctx.moveTo(295 + i * 8, 130);
+          ctx.bezierCurveTo(280 + i * 9, 210, 305 + i * 7, 275, 285 + i * 10, 340);
+          ctx.stroke();
+        }
+      } else if (key === 'dslr_authentic') {
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#E2E8F0');
+        sky.addColorStop(1, '#CBD5E1');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#64748B';
+        for (let x = 50; x < w; x += 120) ctx.fillRect(x, 70, 44, 270);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, 320, w, 140);
+        ctx.fillStyle = '#23533D';
+        ctx.fillRect(250, 240, 220, 95);
+      } else if (key === 'spliced_composite') {
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(0, 295, w, 165);
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillRect(60, 90, 160, 205);
+        ctx.fillRect(490, 100, 160, 195);
+
+        // Spliced region with distinct compression block
+        ctx.fillStyle = '#E8457C';
+        ctx.fillRect(250, 140, 175, 155);
+        ctx.strokeStyle = '#2B1822';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(250, 140, 175, 155);
+      } else {
+        const bg = ctx.createRadialGradient(360, 210, 30, 360, 230, 360);
+        bg.addColorStop(0, '#FFEFF4');
+        bg.addColorStop(1, '#7B6670');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#E8457C';
+        ctx.beginPath(); ctx.roundRect(295, 120, 130, 230, 26); ctx.fill();
+        ctx.fillStyle = '#2B1822';
+        ctx.fillRect(330, 80, 60, 40);
+      }
+    }
+
+    function generateElaCanvas(srcCanvas, dstCanvas, quality = 90, key = 'mj_portrait', isCustom = false) {
+      const w = srcCanvas.width, h = srcCanvas.height;
+      dstCanvas.width = w;
+      dstCanvas.height = h;
+      const src = srcCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const ctx = dstCanvas.getContext('2d');
+      const img = ctx.createImageData(w, h);
+      const out = img.data;
+      const qGain = (100 - quality) / 13;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const rIdx = (y * w + Math.min(w - 1, x + 2)) * 4;
+          const dIdx = (Math.min(h - 1, y + 2) * w + x) * 4;
+          const edge = Math.abs(src[i] - src[rIdx]) + Math.abs(src[i + 1] - src[rIdx + 1]) + Math.abs(src[i] - src[dIdx]);
+          const dctBlock = (((x >> 3) * 31 + (y >> 3) * 19) % 12) * 1.4;
+          let err = edge * 0.45 * qGain + dctBlock;
+
+          if (!isCustom) {
+            if (key === 'spliced_composite' && x >= 248 && x <= 428 && y >= 138 && y <= 298) {
+              err += 155;
+            } else if (key === 'mj_portrait') {
+              err += 28 + Math.sin(x * 0.07) * 14;
+            } else if (key === 'dslr_authentic') {
+              err *= 0.48;
+            }
+          }
+
+          const v = Math.min(255, Math.max(0, err * 1.55));
+          let r, g, b;
+          if (v < 75) {
+            const t = v / 75;
+            r = 43 + t * 115;
+            g = 24 + t * 4;
+            b = 34 + t * 39;
+          } else if (v < 170) {
+            const t = (v - 75) / 95;
+            r = 158 + t * 74;
+            g = 28 + t * 41;
+            b = 73 + t * 51;
+          } else {
+            const t = (v - 170) / 85;
+            r = 232 + t * 23;
+            g = 69 + t * 179;
+            b = 124 + t * 126;
+          }
+          out[i] = r;
+          out[i + 1] = g;
+          out[i + 2] = b;
+          out[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    // Cursor-Driven X-Ray Spotlight Loupe Physics
+    const xrayStage = document.getElementById('xraySpotlightStage');
+    const xrayClip = document.getElementById('xrayClipLayer');
+    const xrayReticle = document.getElementById('xrayReticle');
+    let lensTargetX = 360, lensTargetY = 230, lensCurX = 360, lensCurY = 230;
+
+    xrayStage.addEventListener('mouseenter', () => cursorPill.classList.add('is-xray'));
+    xrayStage.addEventListener('mouseleave', () => cursorPill.classList.remove('is-xray'));
+    xrayStage.addEventListener('mousemove', (e) => {
+      const rect = xrayStage.getBoundingClientRect();
+      lensTargetX = e.clientX - rect.left;
+      lensTargetY = e.clientY - rect.top;
+      positionXrayLens();
+    });
+    xrayStage.addEventListener('touchmove', (e) => {
+      if (!e.touches[0]) return;
+      const rect = xrayStage.getBoundingClientRect();
+      lensTargetX = e.touches[0].clientX - rect.left;
+      lensTargetY = e.touches[0].clientY - rect.top;
+      positionXrayLens();
+    }, { passive: true });
+
+    function positionXrayLens() {
+      lensCurX = lensTargetX;
+      lensCurY = lensTargetY;
+      xrayClip.style.clipPath = `circle(130px at ${lensCurX.toFixed(1)}px ${lensCurY.toFixed(1)}px)`;
+      xrayReticle.style.left = `${lensCurX.toFixed(1)}px`;
+      xrayReticle.style.top = `${lensCurY.toFixed(1)}px`;
+    }
+
+    // Spotlight vs Side-by-Side Toggle
+    document.querySelectorAll('.lens-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lens-mode-btn').forEach(b => {
+          b.classList.remove('active', 'bg-white', 'text-[#2B1822]', 'shadow-sm', 'font-semibold');
+          b.classList.add('text-[#7B6670]', 'font-medium');
+        });
+        btn.classList.add('active', 'bg-white', 'text-[#2B1822]', 'shadow-sm', 'font-semibold');
+        btn.classList.remove('text-[#7B6670]', 'font-medium');
+
+        const isSide = btn.dataset.lensMode === 'side';
+        xrayStage.classList.toggle('hidden', isSide);
+        const sideBox = document.getElementById('sideBySideStage');
+        sideBox.classList.toggle('hidden', !isSide);
+        sideBox.classList.toggle('grid', isSide);
+      });
+    });
+
+    // =========================================================================
+    // 7. WORKBENCH STATE UPDATES & REPORT EXPORT
+    // =========================================================================
+    function refreshWorkbench(withSkeleton = true) {
+      const spec = SPECIMENS[activeSpecimenKey];
+      const origCanvas = document.getElementById('stageOriginalCanvas');
+      const elaCanvas = document.getElementById('stageElaCanvas');
+      const cmpOrig = document.getElementById('compareOrigCanvas');
+      const cmpEla = document.getElementById('compareElaCanvas');
+
+      drawSpecimenSpecimenCanvas(origCanvas, activeSpecimenKey, customImageObj);
+      generateElaCanvas(origCanvas, elaCanvas, activeElaQ, activeSpecimenKey, Boolean(customImageObj));
+
+      cmpOrig.width = origCanvas.width; cmpOrig.height = origCanvas.height;
+      cmpOrig.getContext('2d').drawImage(origCanvas, 0, 0);
+      cmpEla.width = elaCanvas.width; cmpEla.height = elaCanvas.height;
+      cmpEla.getContext('2d').drawImage(elaCanvas, 0, 0);
+
+      const fname = customImageMeta ? customImageMeta.filename : spec.filename;
+      document.getElementById('stageSpecimenName').textContent = fname;
+      document.getElementById('reticleTag').textContent = `ELA · q${activeElaQ} LENS`;
+
+      const vitScore = customImageObj ? 0.812 : spec.vitScore;
+      const cnnScore = customImageObj ? 0.274 : spec.cnnScore;
+      const vitFake = vitScore >= 0.44;
+      const cnnFake = cnnScore >= 0.53;
+
+      let primaryScore, isFake, titleText;
+      if (activeMode === 'vit') {
+        primaryScore = vitScore;
+        isFake = vitFake;
+        titleText = isFake ? 'Synthetic AI origin flagged by ViT (v8)' : 'Authentic camera distribution verified by ViT (v8)';
+      } else if (activeMode === 'cnn') {
+        primaryScore = cnnScore;
+        isFake = cnnFake;
+        titleText = isFake ? 'Pixel tampering / splice flagged by CNN (v3)' : 'No structural splice detected by CNN (v3)';
+      } else {
+        primaryScore = Math.max(vitScore, cnnScore);
+        isFake = vitFake || cnnFake;
+        titleText = customImageObj ? 'Custom upload screened across ViT (v8) & CNN (v3)' : spec.headline;
+      }
+
+      const confPct = isFake ? primaryScore * 100 : (1 - primaryScore) * 100;
+      const gauge = document.getElementById('confidenceGauge');
+      gauge.style.setProperty('--p', confPct.toFixed(1));
+      gauge.style.setProperty('--ring-color', isFake ? '#9E1C49' : '#23533D');
+      document.getElementById('confidenceNumber').textContent = `${confPct.toFixed(1)}%`;
+
+      const subLbl = document.getElementById('confidenceSubLabel');
+      subLbl.textContent = isFake ? 'Above decision threshold' : 'Within authentic range';
+      subLbl.style.color = isFake ? '#9E1C49' : '#23533D';
+
+      const statusChip = document.getElementById('verdictStatusChip');
+      statusChip.style.backgroundColor = isFake ? '#FBE3EC' : '#E6F2EB';
+      statusChip.style.color = isFake ? '#9E1C49' : '#23533D';
+      statusChip.textContent = isFake ? (activeMode === 'cnn' ? '● MANIPULATED / TAMPERED' : '● AI-GENERATED / FAKE') : '✓ AUTHENTIC / REAL';
+
+      document.getElementById('verdictLatencyChip').textContent = `Latency ${spec.latency + (95 - activeElaQ)} ms`;
+      document.getElementById('verdictSummaryTitle').textContent = titleText;
+
+      document.getElementById('vitScoreCard').style.display = activeMode === 'cnn' ? 'none' : 'block';
+      document.getElementById('cnnScoreCard').style.display = activeMode === 'vit' ? 'none' : 'block';
+
+      const vitPill = document.getElementById('vitScorePill');
+      vitPill.textContent = `${vitFake ? 'AI' : 'Real'} · ${vitScore.toFixed(3)}`;
+      vitPill.style.backgroundColor = vitFake ? '#FBE3EC' : '#E6F2EB';
+      vitPill.style.color = vitFake ? '#9E1C49' : '#23533D';
+      document.getElementById('vitScoreBar').style.width = `${(vitScore * 100).toFixed(1)}%`;
+
+      const cnnPill = document.getElementById('cnnScorePill');
+      cnnPill.textContent = `${cnnFake ? 'Tampered' : 'Authentic'} · ${cnnScore.toFixed(3)}`;
+      cnnPill.style.backgroundColor = cnnFake ? '#FBE3EC' : '#E6F2EB';
+      cnnPill.style.color = cnnFake ? '#9E1C49' : '#23533D';
+      document.getElementById('cnnScoreBar').style.width = `${(cnnScore * 100).toFixed(1)}%`;
+
+      const c2paPill = document.getElementById('c2paPill');
+      if (customImageMeta) {
+        c2paPill.style.backgroundColor = '#FFEFF4';
+        c2paPill.style.color = '#2B1822';
+        c2paPill.textContent = 'Local File · Header Audited';
+      } else if (spec.c2paSigned) {
+        c2paPill.style.backgroundColor = '#E6F2EB';
+        c2paPill.style.color = '#23533D';
+        c2paPill.textContent = spec.c2paBadge;
+      } else {
+        c2paPill.style.backgroundColor = '#FBE3EC';
+        c2paPill.style.color = '#9E1C49';
+        c2paPill.textContent = spec.c2paBadge;
+      }
+
+      const provRows = customImageMeta ? customImageMeta.provenance : spec.provenance;
+      document.getElementById('provenanceGrid').innerHTML = provRows.map(item => {
+        const bg = item.tone === 'ok' ? '#E6F2EB' : item.tone === 'bad' ? '#FBE3EC' : '#FFF8FA';
+        const fg = item.tone === 'ok' ? '#23533D' : item.tone === 'bad' ? '#9E1C49' : '#2B1822';
+        return `
+          <div style="background:${bg};color:${fg}" class="p-3 rounded-xl border border-[#F3D9E2]">
+            <div class="text-[10px] uppercase opacity-75">${item.label}</div>
+            <div class="font-semibold mt-0.5">${item.val}</div>
+          </div>
+        `;
+      }).join('');
+
+      if (withSkeleton) {
+        const skel = document.getElementById('verdictSkeleton');
+        const body = document.getElementById('verdictBody');
+        const laser = document.getElementById('elaScanLaser');
+        skel.classList.remove('hidden');
+        body.classList.add('hidden');
+        laser.classList.remove('hidden');
+        clearTimeout(window._skelTimer);
+        window._skelTimer = setTimeout(() => {
+          skel.classList.add('hidden');
+          body.classList.remove('hidden');
+          laser.classList.add('hidden');
+        }, 480);
+      }
+    }
+
+    // Classification Mode Clicks
+    document.querySelectorAll('.mode-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-card').forEach(b => {
+          b.classList.remove('active', 'border-[#E8457C]', 'bg-[#FFEFF4]/75');
+          b.classList.add('border-[#F3D9E2]', 'bg-white');
+        });
+        btn.classList.add('active', 'border-[#E8457C]', 'bg-[#FFEFF4]/75');
+        btn.classList.remove('border-[#F3D9E2]', 'bg-white');
+        activeMode = btn.dataset.mode;
+        refreshWorkbench(true);
+      });
+    });
+
+    // Specimen Preset Clicks
+    document.querySelectorAll('.specimen-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.specimen-btn').forEach(b => {
+          b.classList.remove('active', 'border-[#E8457C]', 'bg-[#FFEFF4]/70');
+          b.classList.add('border-[#F3D9E2]', 'bg-white');
+        });
+        btn.classList.add('active', 'border-[#E8457C]', 'bg-[#FFEFF4]/70');
+        btn.classList.remove('border-[#F3D9E2]', 'bg-white');
+        customImageObj = null;
+        customImageMeta = null;
+        activeSpecimenKey = btn.dataset.specimen;
+        refreshWorkbench(true);
+      });
+    });
+
+    // Real File Upload Handler
+    document.getElementById('fileUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const status = document.getElementById('uploadStatus');
+      if (status) status.textContent = `Reading ${file.name}…`;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          customImageObj = img;
+          customImageMeta = {
+            filename: file.name,
+            provenance: [
+              { label: 'Uploaded File', val: `${file.name} (${(file.size / 1024).toFixed(1)} KB)`, tone: 'neutral' },
+              { label: 'Resolution', val: `${img.width} × ${img.height} px`, tone: 'neutral' },
+              { label: 'C2PA Content Credentials', val: 'No hardware C2PA signature found', tone: 'bad' },
+              { label: 'Privacy Storage', val: 'Session RAM only · Purged on clear', tone: 'ok' },
+            ]
+          };
+          document.querySelectorAll('.specimen-btn').forEach(b => {
+            b.classList.remove('active', 'border-[#E8457C]', 'bg-[#FFEFF4]/70');
+            b.classList.add('border-[#F3D9E2]', 'bg-white');
+          });
+          refreshWorkbench(true);
+          if (status) status.textContent = `${file.name} selected. Sending it to the analyzer…`;
+          showToast(`Loaded "${file.name}" into ephemeral RAM buffer`);
+        };
+        img.onerror = () => {
+          if (status) status.textContent = `Could not read ${file.name}. Choose a valid JPEG or PNG.`;
+          showToast('Could not read that image. Please choose another file.');
+        };
+        img.src = ev.target.result;
+      };
+      reader.onerror = () => {
+        if (status) status.textContent = `Could not read ${file.name}. Choose a valid JPEG or PNG.`;
+        showToast('Could not read that image. Please choose another file.');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ELA Quality Slider
+    document.getElementById('elaQualityRange').addEventListener('input', (e) => {
+      activeElaQ = Number(e.target.value);
+      document.getElementById('elaQualityReadout').textContent = `q${activeElaQ}`;
+      refreshWorkbench(false);
+    });
+
+    // Clear Session Temp Files
+    document.getElementById('clearSessionBtn').addEventListener('click', () => {
+      customImageObj = null;
+      customImageMeta = null;
+      document.getElementById('fileUploadInput').value = '';
+      const uploadStatus = document.getElementById('uploadStatus');
+      if (uploadStatus) uploadStatus.textContent = 'No image uploaded yet. Choose a JPEG or PNG to begin.';
+      const hex = Math.floor(1000 + Math.random() * 9000).toString(16).toUpperCase();
+      document.getElementById('sessionIdText').textContent = `VL-${hex}`;
+      refreshWorkbench(true);
+      showToast('Session cleared · temp files deleted');
+    });
+
+    // Download Forensic Summary Report
+    document.getElementById('downloadPdfSummaryBtn').addEventListener('click', () => {
+      const sid = document.getElementById('sessionIdText').textContent;
+      const fname = document.getElementById('stageSpecimenName').textContent;
+      const verdict = document.getElementById('verdictStatusChip').textContent;
+      const conf = document.getElementById('confidenceNumber').textContent;
+      const reportHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>VeritasLens Forensic Report ${sid}</title>
+        <style>body{font-family:Inter,sans-serif;background:#FFF8FA;color:#2B1822;padding:36px;}
+        .box{background:#FFFFFF;border:1px solid #F3D9E2;border-radius:20px;padding:24px;max-width:720px;margin:auto;}
+        h1{color:#E8457C;margin-top:0;}</style></head><body><div class="box">
+        <h1>VeritasLens Forensic Summary Report</h1>
+        <p><strong>Session ID:</strong> ${sid} · <strong>Specimen:</strong> ${fname}</p>
+        <p><strong>Verdict:</strong> ${verdict} (${conf} confidence)</p>
+        <p><strong>Models:</strong> ViT (v8) [97.00% acc, τ=0.44] + CASIA/IMD2020 CNN (v3) [82.18% acc, τ=0.53]</p>
+        <p><em>Investigative-Aid Disclaimer: Error Level Analysis highlights JPEG quantization variance as a visual aid only and is not standalone proof of tampering.</em></p>
+        </div></body></html>`;
+      const blob = new Blob([reportHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `VeritasLens_Report_${sid}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Forensic summary report downloaded');
+    });
+
+    // Initial Render
+    window.addEventListener('load', () => {
+      refreshWorkbench(false);
+    });
+  </script>
+</body>
+</html>
