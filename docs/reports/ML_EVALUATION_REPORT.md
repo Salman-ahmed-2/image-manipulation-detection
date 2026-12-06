@@ -16,6 +16,11 @@ models for one label.
 | ViT v9 | Real vs. AI-generated | 8,993 | 0.65 | 94.26% | 95.27% | 93.15% | 94.20% | 0.9864 |
 | CNN v4 | Authentic vs. manipulated | 1,399 | 0.31 | 61.90% | 31.81% | 62.90% | 42.25% | 0.6795 |
 
+**Latest accuracy update:** the active ViT v9 checkpoint is **94.26% accurate** on
+its 8,993-example archived test set, and the active CNN v4 checkpoint is **61.90%
+accurate** on its 1,399-example archived test set. These accuracies correspond to the
+thresholds shown above.
+
 These values are transcribed from the metrics JSON files packaged with the active
 checkpoints: [`finetuned_vit_v9.zip`](../../artifacts/datasets/finetuned_vit_v9.zip)
 and [`finetuned_cnn_v4.zip`](../../artifacts/datasets/finetuned_cnn_v4.zip). The
@@ -31,6 +36,22 @@ ROC-AUC, threshold, and confusion matrix. For positive class 1, precision measur
 often positive predictions are correct; recall measures how many positive examples are
 found. ROC-AUC measures ranking across thresholds. No metric alone establishes a
 reliable operating point for every use case.
+
+### Dataset used for each checkpoint
+
+- **ViT v9 (AI-origin detection):** evaluated on a real-photo versus AI-generated
+  image dataset. The packaged test set has **8,993 examples**. Input features are RGB
+  images resized to 224 × 224 pixels and processed by the ViT image processor.
+- **CNN v4 (image manipulation detection):** trained and evaluated using
+  **CASIA + IMD2020** data. The packaged test set has **1,399 examples**. Input features
+  are RGB images resized to 224 × 224 pixels and normalized before CNN inference.
+- **Preprocessing:** image decoding, RGB conversion, resizing, and model-specific
+  normalization. Training may include augmentation and stratified train/validation/test
+  splits, but the packaged archives do not include test manifests or complete source
+  metadata.
+
+The two datasets and labels are not interchangeable: real versus AI-generated is an
+origin task, while authentic versus manipulated is an editing-integrity task.
 
 ### ViT v9: real photo vs. AI-generated
 
