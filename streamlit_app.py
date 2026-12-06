@@ -496,6 +496,26 @@ _HYDRATE_JS = r"""
     status.textContent = text;
     status.classList.toggle('is-loading', !!isLoading);
   }
+  function setAnalyzeButtonLoading(isLoading) {
+    var button = $('analyzeImageBtn');
+    if (!button) return;
+    var label = button.querySelector('.vl-button-label');
+    var spinner = button.querySelector('.vl-button-spinner');
+    button.disabled = !!isLoading;
+    button.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+    if (isLoading) {
+      if (!spinner) {
+        spinner = document.createElement('span');
+        spinner.className = 'vl-button-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        button.insertBefore(spinner, label || button.firstChild);
+      }
+      if (label) label.textContent = 'Analyzing…';
+    } else {
+      if (spinner) spinner.remove();
+      if (label) label.textContent = 'Analyze Image';
+    }
+  }
   function tone(el, kind) {
     el.style.backgroundColor = kind === 'bad' ? 'var(--bad-bg)' : kind === 'ok' ? 'var(--ok-bg)' : 'var(--tint)';
     el.style.color = kind === 'bad' ? 'var(--bad)' : kind === 'ok' ? 'var(--ok)' : 'var(--mut)';
@@ -583,6 +603,7 @@ _HYDRATE_JS = r"""
   }
 
   function applyReal() {
+    setAnalyzeButtonLoading(false);
     var flagged = !!DATA.flagged;
     activeMode = DATA.mode;
     styleModeCards(DATA.mode);
@@ -712,12 +733,7 @@ _HYDRATE_JS = r"""
     var analyzingName = pendingPreview
       ? pendingPreview.filename
       : (DATA ? DATA.filename : 'uploaded image');
-    var analyzeButton = $('analyzeImageBtn');
-    if (analyzeButton) {
-      analyzeButton.disabled = true;
-      var analyzeLabel = analyzeButton.querySelector('span');
-      if (analyzeLabel) analyzeLabel.textContent = 'Analyzing…';
-    }
+    setAnalyzeButtonLoading(true);
     var chip = $('verdictStatusChip');
     chip.textContent = '◌ ANALYZING…';
     tone(chip, 'neutral');
@@ -761,15 +777,16 @@ _HYDRATE_JS = r"""
 
     refreshWorkbench(false);
 
-  var lastServerResult = '';
-  var lastServerError = '';
+  var lastServerRunId = '';
+  var lastServerErrorRunId = '';
   function syncServerResult() {
     if (!parentDoc) return;
     var resultNode = parentDoc.getElementById('vl-analysis-result-data');
     if (resultNode) {
       var resultJson = resultNode.textContent || '';
-      if (resultJson && resultJson !== lastServerResult) {
-        lastServerResult = resultJson;
+      var resultRunId = resultNode.getAttribute('data-run-id') || resultJson;
+      if (resultJson && resultRunId !== lastServerRunId) {
+        lastServerRunId = resultRunId;
         try {
           DATA = JSON.parse(resultJson);
           showReal = true;
@@ -790,10 +807,12 @@ _HYDRATE_JS = r"""
     var errorNode = parentDoc.getElementById('vl-analysis-error-data');
     if (errorNode) {
       var errorJson = errorNode.textContent || '';
-      if (errorJson && errorJson !== lastServerError) {
-        lastServerError = errorJson;
+      var errorRunId = errorNode.getAttribute('data-run-id') || errorJson;
+      if (errorJson && errorRunId !== lastServerErrorRunId) {
+        lastServerErrorRunId = errorRunId;
         try {
           var message = JSON.parse(errorJson);
+          setAnalyzeButtonLoading(false);
           setUploadStatus(message);
           showToast(message);
         } catch (error) {
@@ -807,6 +826,8 @@ _HYDRATE_JS = r"""
     resultObserver.observe(parentDoc.body, {
       childList: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: ['data-run-id'],
       subtree: true
     });
     syncServerResult();
@@ -1040,6 +1061,7 @@ def _render_exact_theme_html(
 def _run_analyze(uploaded_file: Any, selected_model: str, include_ela: bool) -> None:
     """Run the pipeline for the current upload and store the result."""
     session_id = st.session_state["session_id"]
+    st.session_state["analysis_run_id"] = uuid4().hex
     st.session_state["analysis_running"] = True
     st.session_state.pop("analysis_result", None)
     try:
@@ -1182,7 +1204,9 @@ def _render_hidden_controls_fragment() -> None:
                 _build_theme_payload(stored_result), separators=(",", ":")
             ).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
             st.markdown(
-                f'<div id="vl-analysis-result-data">{result_json}</div>',
+                f'<div id="vl-analysis-result-data" '
+                f'data-run-id="{st.session_state.get("analysis_run_id", "")}">'
+                f'{result_json}</div>',
                 unsafe_allow_html=True,
             )
 
@@ -1190,7 +1214,9 @@ def _render_hidden_controls_fragment() -> None:
         if analysis_error:
             error_json = json.dumps(analysis_error).replace("<", "\\u003c")
             st.markdown(
-                f'<div id="vl-analysis-error-data">{error_json}</div>',
+                f'<div id="vl-analysis-error-data" '
+                f'data-run-id="{st.session_state.get("analysis_run_id", "")}">'
+                f'{error_json}</div>',
                 unsafe_allow_html=True,
             )
 

@@ -263,8 +263,20 @@
       animation: upload-status-spin 0.8s linear infinite;
     }
 
+    .vl-button-spinner {
+      display: inline-block;
+      width: 0.9em;
+      height: 0.9em;
+      flex: 0 0 auto;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: upload-status-spin 0.8s linear infinite;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      #uploadStatus.is-loading::before { animation-duration: 2s; }
+      #uploadStatus.is-loading::before,
+      .vl-button-spinner { animation-duration: 2s; }
     }
 
     /* Primary Studio Pink CTA with Light Sweep */
@@ -600,7 +612,7 @@
               </label>
 
               <button type="button" id="analyzeImageBtn" data-cursor="Analyze" class="magnetic-target btn-pink w-full px-5 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2">
-                <span>Analyze Image</span>
+                <span class="vl-button-label">Analyze Image</span>
                 <span aria-hidden="true">↗</span>
               </button>
               <p id="uploadStatus" role="status" aria-live="polite" class="text-[11px] text-[#7B6670] -mt-2 mb-0">No image uploaded yet. Choose a JPEG or PNG to begin.</p>
