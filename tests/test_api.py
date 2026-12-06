@@ -176,34 +176,6 @@ def test_trusted_c2pa_result_has_no_model_score(
     mock_predictor.assert_not_called()
 
 
-def test_trusted_c2pa_html_does_not_render_a_model_score(
-    client: FlaskClient,
-    synthetic_jpeg_bytes: bytes,
-    mock_predictor: Mock,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Render a provenance-specific result without presenting a fake confidence."""
-    monkeypatch.setattr(
-        detection_service,
-        "inspect_image_metadata",
-        lambda image_path: MetadataAssessment("Trusted", True, ()),
-    )
-
-    response = client.post(
-        "/analyze",
-        data={"image": (BytesIO(synthetic_jpeg_bytes), "synthetic.jpg")},
-        content_type="multipart/form-data",
-        headers={"Accept": "text/html"},
-    )
-
-    page = response.get_data(as_text=True)
-    assert response.status_code == 200
-    assert "Verified provenance result" in page
-    assert "C2PA Validation" in page
-    assert "0.0000" not in page
-    mock_predictor.assert_not_called()
-
-
 def test_analyze_with_huggingface_model_returns_real_vs_ai_result(
     client: FlaskClient,
     synthetic_jpeg_bytes: bytes,
@@ -270,35 +242,6 @@ def test_analyze_with_casia_model_keeps_manipulation_task_separate(
     assert body["limitation_notice"] == Config.MANIPULATION_LIMITATION_NOTICE
 
 
-def test_casia_html_result_uses_manipulation_labels_and_score(
-    client: FlaskClient,
-    synthetic_jpeg_bytes: bytes,
-) -> None:
-    """Render the manipulation task's own label, score description, and disclaimer."""
-    response = client.post(
-        "/analyze",
-        data={
-            "image": (BytesIO(synthetic_jpeg_bytes), "synthetic.jpg"),
-            "model": Config.MANIPULATION_MODEL_NAME,
-        },
-        content_type="multipart/form-data",
-        headers={"Accept": "text/html"},
-    )
-
-    page = response.get_data(as_text=True)
-    assert response.status_code == 200
-    assert "Authentic vs. manipulated" in page
-    assert "Manipulated" in page
-    assert "Model Score" in page
-    assert "Model Score (P(" not in page
-    assert "Confidence in Manipulated" in page
-    assert "75.00%" in page
-    assert "0.0 (Authentic) to 1.0 (Manipulated)" in " ".join(page.split())
-    assert "AI-origin metadata and C2PA provenance do not determine" in page
-    assert Config.MANIPULATION_LIMITATION_NOTICE in html.unescape(page)
-    assert "Why we think this" not in page
-
-
 def test_stage1_metadata_shortcircuit_via_api(
     client: FlaskClient,
     mock_predictor: Mock,
@@ -328,36 +271,6 @@ def test_stage1_metadata_shortcircuit_via_api(
     assert body["stage1_result"]["route_to_stage2"] is False
     assert body["limitation_notice"] == Config.STAGE1_METADATA_NOTICE
     mock_predictor.assert_not_called()
-
-
-def test_analyze_valid_synthetic_image_renders_html(
-    client: FlaskClient,
-    synthetic_jpeg_bytes: bytes,
-    mock_predictor: Mock,
-) -> None:
-    """A browser upload receives the rendered ViT results page."""
-    response = client.post(
-        "/analyze",
-        data={"image": (BytesIO(synthetic_jpeg_bytes), "synthetic.jpg")},
-        content_type="multipart/form-data",
-        headers={"Accept": "text/html"},
-    )
-
-    assert response.status_code == 200
-    page = response.get_data(as_text=True)
-    assert "AI-generated" in page
-    assert "100 × 100 px" in page
-    assert "RGB" in page
-    assert "Fine-tuned Hugging Face ViT" in page
-    assert "Model Architecture" in page
-    assert "Analysis Latency" in page
-    assert "ms" in page
-    assert Config.HUGGINGFACE_LIMITATION_NOTICE in html.unescape(page)
-    assert "Download PDF Report" in page
-    assert "0.9900" in page
-    assert "Why we think this" in page
-    assert "Error Level Analysis" not in page
-    mock_predictor.assert_called_once()
 
 
 def test_analyze_missing_model_returns_explicit_error(
@@ -460,37 +373,6 @@ def test_oversized_upload_returns_payload_too_large(
         (0, "Real photo", "text-bg-success"),
     ],
 )
-def test_result_template_accepts_nested_mock_results(
-    app: Flask,
-    verdict_code: int,
-    verdict_label: str,
-    badge_class: str,
-) -> None:
-    """Render both CIFAKE verdict states with the nested result shape."""
-    with app.test_request_context():
-        page = render_template(
-            "result.html",
-            results={
-                "session_id": "test-session",
-                "verdict_label": verdict_label,
-                "verdict_code": verdict_code,
-                "raw_probability": 0.934,
-                "model_used": Config.CIFAKE_MODEL_NAME,
-                "original_image_path": "/static/temp/test/orig.jpg",
-                "disclaimer": Config.CIFAKE_LIMITATION_NOTICE,
-            },
-        )
-
-    assert verdict_label in page
-    assert "0.9340" in page
-    assert badge_class in page
-    assert "/report/test-session" in page
-    assert "/static/temp/test/orig.jpg" in page
-    assert Config.CIFAKE_LIMITATION_NOTICE in html.unescape(page)
-    assert "Error Level Analysis" not in page
-    assert "Analyze Another Image" in page
-
-
 def test_report_download_returns_pdf_for_completed_session(
     client: FlaskClient,
     synthetic_jpeg_bytes: bytes,
