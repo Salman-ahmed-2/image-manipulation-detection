@@ -37,18 +37,13 @@ pip install -r requirements.txt
 ```
 
 ### Step 4: Configure Environment Variables
-Copy the template configuration file:
+Copy the template configuration file if you need local environment overrides:
 ```bash
 cp .env.example .env
 ```
-Ensure `.env` contains:
-```env
-FLASK_APP=app.py
-FLASK_ENV=development
-FLASK_DEBUG=1
-SECRET_KEY=dev-secret-key-replace-in-production-32-chars
-PORT=5000
-```
+For the fine-tuned ViT, either restore its local checkpoint or configure the
+`HUGGINGFACE_FINETUNED_MODEL_ID` and `HUGGINGFACE_FINETUNED_MODEL_REVISION` secrets.
+Set `HF_TOKEN` only when the model repository is private. Do not commit tokens.
 
 ### Step 5: Verify Directory Tree
 Ensure all artifact and temporary directories exist:
@@ -63,6 +58,8 @@ pytest tests/ -v
 
 ### Step 7: Launch Development Server
 ```bash
-python run.py
-# Server will start on http://127.0.0.1:5000
+streamlit run streamlit_app.py
 ```
+Open the local URL printed by Streamlit (normally `http://localhost:8501`). This is the
+only supported application launch command. The Flask files in `app.py` and `web/` are a
+legacy prototype and are not required to run the Streamlit app.

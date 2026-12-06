@@ -1,14 +1,14 @@
 # Image Analysis: AI Origin and Manipulation Classifiers
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-2.x-000000?logo=flask&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?logo=tensorflow&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Status](https://img.shields.io/badge/Status-Academic%20Project-blue)
 
-A Flask web application with two separate image-classification tasks: an ArtiFact-fine-tuned ViT for **real vs. AI-generated**, and a CASIA-trained CNN for **authentic vs. manipulated** images.
+The supported user-facing application is **Streamlit** (`streamlit_app.py`). It offers two separate image-classification tasks: an ArtiFact-fine-tuned ViT for **real vs. AI-generated** images and a CASIA + IMD2020 CNN for **authentic vs. manipulated** images. These are different tasks and their scores are not directly comparable. The older Flask routes and templates remain in the repository for legacy API work; they are not the application launch path.
 
-> **Limitation Notice:** The two models solve different tasks and their accuracy values are not directly comparable. The CASIA CNN scored 62.5% on its held-out CASIA v2 test split; the ViT scored 74.35% at the app's 0.50 threshold on 10,000 held-out ArtiFact images (74.99% at the validation-selected 0.9844 threshold). Neither result establishes performance on arbitrary real-world images.
+> **Limitation Notice:** The ViT v7 scored 74.35% at the app's 0.50 threshold and 74.99% at a validation-selected 0.9844 threshold on its 10,000-image held-out ArtiFact test set. The 62.50% CASIA result belongs to an earlier CASIA-only CNN checkpoint; it is not an evaluation of the active CASIA + IMD2020 CNN v3. Neither result establishes performance on arbitrary real-world images.
 
 ---
 
@@ -20,7 +20,7 @@ A Flask web application with two separate image-classification tasks: an ArtiFac
 - 📊 **Task-specific Score** — Displays the selected model's score for its own positive class and threshold.
 - 📄 **PDF Summary Report** — Downloadable PDF summary including the prediction, score type, and model-specific limitation notice
 - ⚡ **Privacy-First** — No permanent storage of user images; temporary files are cleaned up per session
-- 🌐 **Responsive UI** — Bootstrap 5 frontend, works on desktop and mobile browsers
+- 🌐 **Responsive UI** — Streamlit interface, works on desktop and mobile browsers
 
 ---
 
@@ -28,28 +28,27 @@ A Flask web application with two separate image-classification tasks: an ArtiFac
 
 | Layer | Technologies |
 |---|---|
-| **Backend** | Python 3.11, Flask 2.x, Werkzeug |
+| **Application** | Streamlit, Python 3.11 |
 | **Machine Learning** | TensorFlow/Keras for CIFAKE CNN; PyTorch/Transformers for the optional Hugging Face ViT |
 | **Image Processing** | OpenCV, Pillow (PIL), NumPy |
 | **Data / Analysis** | Pandas, Matplotlib, SciPy |
-| **Frontend** | HTML5, CSS3, Bootstrap 5, JavaScript (Vanilla) |
-| **Report Generation** | ReportLab / WeasyPrint |
-| **Testing** | pytest, pytest-flask, pytest-cov |
+| **Streamlit interface** | Streamlit controls with an embedded HTML/CSS/JavaScript theme |
+| **Report Generation** | FPDF2 |
+| **Testing** | pytest, pytest-cov |
 | **Dev Tools** | Jupyter Notebook, Google Colab |
 
 ---
 
-## Quick Start
+## Quick Start — Streamlit
 
-### Streamlit Cloud: Host the Fine-Tuned ViT
+### Streamlit Community Cloud model setup
 
-The fine-tuned v7 checkpoint is a large model file and is not included in the Git
-repository. To use the ViT on Streamlit Cloud:
+The fine-tuned v7 checkpoint is not included in Git. Before deploying, place it in a Hugging Face model repository and configure the Streamlit app secrets:
 
 1. Create a model repository on Hugging Face Hub.
 2. Upload `model.safetensors`, `config.json`, and `preprocessor_config.json` from
    `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`.
-3. In Streamlit Cloud, open **App settings → Secrets** and set:
+3. In Streamlit Community Cloud, set the repository's main file to `streamlit_app.py`, then add these values under **App settings → Secrets**:
 
    ```toml
    HUGGINGFACE_FINETUNED_MODEL_ID = "your-account/your-v7-model-repository"
@@ -59,11 +58,7 @@ repository. To use the ViT on Streamlit Cloud:
    For a private Hub repository, also set `HF_TOKEN` to a read-access token. Keep
    private tokens in Streamlit secrets; do not commit them.
 
-The app downloads the fine-tuned model and matching image processor from the
-configured Hub repository at startup. Without this setting, it uses the local
-checkpoint directory, which must contain the model weights as well as both
-configuration files. The base model in `HUGGINGFACE_MODEL_ID` is not a substitute
-for the fine-tuned v7 checkpoint.
+The Streamlit app downloads the fine-tuned model and matching image processor from the configured Hub repository at startup. Without these secrets, local runs use `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`, which must contain the weights and both configuration files. The base model in `HUGGINGFACE_MODEL_ID` is not a substitute for the fine-tuned checkpoint. Add the public app URL to this section after deployment; no deployment URL is recorded in this repository yet.
 
 ### Prerequisites
 
@@ -90,28 +85,35 @@ source .venv/bin/activate        # Linux / macOS
 pip install --upgrade pip
 pip install -r requirements.txt
 
-# 4. Copy and configure environment variables
-cp .env.example .env
-# Edit .env to set SECRET_KEY, model paths, etc.
-
-# 5. Launch the development server
-python run.py
+# 4. Launch the Streamlit application
+streamlit run streamlit_app.py
 ```
 
-> **Model files:** The app expects the extracted ViT directory at
-> `artifacts/cifake/ai_vs_real_artifact_v6/huggingface_vit/` and the CASIA checkpoint at
-> `artifacts/manipulation/casia_cnn/casia_manipulation_cnn_best.keras`. Keep the original ZIP
-> archives; model files are local artifacts and are not committed.
+The app opens at the local URL printed by Streamlit (usually `http://localhost:8501`).
+
+### Local model files
+
+The ViT v7 weights are not tracked by Git. Restore the supplied checkpoint to
+`artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`, or configure the Hugging Face
+secrets above. Restore `casia_manipulation_cnn_v3.keras` from
+`artifacts/datasets/casia_cnn_v3.zip` to
+`artifacts/manipulation/casia_cnn_v3/casia_manipulation_cnn_v3.keras` to enable the
+manipulation classifier. If a model file is absent, that classifier is unavailable.
 
 ### Install the supplied model archives
 
-Extract the `huggingface_vit/` directory from `ai_vs_real_vit_artifact_v6.zip` into
-`artifacts/cifake/ai_vs_real_artifact_v6/`. Extract
-`casia_manipulation_cnn_best.keras` from `casia_manipulation_cnn_package.zip` into
-`artifacts/manipulation/casia_cnn/`. The upload page then offers the matching ViT and
-CASIA CNN as separate classifier choices.
+When the archives are available locally, restore them to the configured model paths:
 
-The application will be available at **http://127.0.0.1:5000** by default.
+```bash
+unzip -o artifacts/cifake/ai_vs_real_vit_artifact_v7.zip \
+  -d artifacts/cifake/ai_vs_real_artifact_v7
+unzip -o artifacts/datasets/casia_cnn_v3.zip -d artifacts/manipulation
+```
+
+The Streamlit uploader offers the ViT and CASIA CNN as separate classifier choices. Select
+**Both Models** to run both tasks on the same image. The ViT weights are large and these
+local model archives are not Git deliverables; configure the Hugging Face model repository
+for a cloud deployment.
 
 ## Metadata-First Provenance Checks
 
@@ -275,7 +277,7 @@ Place the downloaded file in your local project:
 cp ~/Downloads/mobilenetv2.keras artifacts/models/mobilenetv2.keras
 ```
 
-The Flask app will automatically load this file on startup. See [Model Export and Deployment](#model-export-and-deployment) for full details.
+This MobileNetV2 checkpoint is a legacy training artifact. It is not one of the models offered by the Streamlit application.
 
 ---
 
@@ -287,7 +289,7 @@ The Flask app will automatically load this file on startup. See [Model Export an
 |---|---|---|
 | **Member 1** | Training Manager | Manage Colab sessions, run Notebooks 1–3, save and version checkpoints, distribute trained `.keras` files to the team |
 | **Member 2** | Dataset Manager | Validate CASIA download, verify image counts and labels, produce and maintain `dataset_split.csv`, update `docs/dataset/` |
-| **Member 3** | Evaluation & Integration | Load trained model into Flask, wire up `model_loader.py`, write integration tests, run `pytest`, update deployment docs |
+| **Member 3** | Evaluation & Integration | Load the selected models into the Streamlit app, wire up `model_loader.py`, write integration tests, run `pytest`, update deployment docs |
 
 ### Git Workflow
 
@@ -387,17 +389,16 @@ print('Output shape:', model.output_shape)
 "
 ```
 
-If the model loads without errors, the deployment is complete.
+This check only verifies the legacy MobileNetV2 training artifact; it does not deploy or
+start the Streamlit application.
 
-### Starting the Flask Application
+### Running the Streamlit Application
 
 ```bash
-python run.py
-# Visit http://127.0.0.1:5000
+streamlit run streamlit_app.py
 ```
 
-The current app does not use this legacy MobileNetV2 model. It offers the ArtiFact ViT
-for AI-generated-vs-real classification and the CASIA CNN for manipulation detection.
+The Streamlit app offers the ArtiFact ViT for AI-generated-vs-real classification and the CASIA + IMD2020 CNN for manipulation detection. The Flask prototype and MobileNetV2 checkpoint are legacy components, not launch requirements.
 
 ---
 
@@ -441,9 +442,12 @@ The best checkpoint (highest validation accuracy) is also saved as:
 ```
 image-manipulation-detection/
 │
-├── app.py                      # Flask application factory
-├── run.py                      # Development server entry point
-├── config.py                   # Configuration classes (Dev/Prod/Test)
+├── streamlit_app.py            # Supported Streamlit application entry point
+├── theme.html                  # Embedded Streamlit interface
+├── styles.css                 # Shared Streamlit page theme
+├── app.py                      # Legacy Flask prototype (not the app launcher)
+├── run.py                      # Legacy Flask server entry point
+├── config.py                   # Model paths, thresholds, labels, and limits
 ├── requirements.txt            # Python dependencies
 ├── .env.example                # Environment variable template
 ├── .gitignore
@@ -458,7 +462,7 @@ image-manipulation-detection/
 │   ├── services/               # Detection, ELA, and report services
 │   └── utils/                  # File validation, logging, exceptions
 │
-├── web/                        # Flask web layer
+├── web/                        # Legacy Flask prototype routes and templates
 │   ├── routes/                 # Blueprint route handlers
 │   │   ├── main_routes.py
 │   │   └── detection_routes.py
@@ -550,24 +554,18 @@ image-manipulation-detection/
 ### Running the Application
 
 ```bash
-# Development mode (auto-reload, debug toolbar)
-python run.py
-
-# Or using Flask CLI
-export FLASK_APP=app.py
-export FLASK_ENV=development
-flask run --host=0.0.0.0 --port=5000
+streamlit run streamlit_app.py
 ```
 
-### Analysing an Image
+### Analysing an Image in Streamlit
 
-1. Open `http://127.0.0.1:5000` in your browser.
-2. Click **Choose File** or drag-and-drop an image onto the upload area.
+1. Open the local URL printed by Streamlit.
+2. Upload or drag-and-drop an image into the Streamlit-powered studio.
 3. Supported formats: **JPG, JPEG, PNG** — maximum file size **16 MB**.
 4. Optionally select either the CIFAKE Custom CNN or Hugging Face ViT.
-5. Click **Analyse**.
+5. Select a model and click **Analyze Image**.
 6. View the prediction label (**Real photo** / **AI-generated**) and model score.
-7. Click **Download PDF Report** to save the full analysis summary.
+7. Click **Download PDF Summary Report** to save the analysis summary.
 
 ### Running Tests
 
@@ -609,7 +607,7 @@ For full dataset details, access instructions, and license information, see **[d
 | [Non-Functional Requirements](docs/NON_FUNCTIONAL_REQUIREMENTS.md) | Performance, security, usability specs |
 | [Installation Guide](docs/INSTALLATION_GUIDE.md) | Step-by-step setup for all platforms |
 | [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | Architecture diagrams and component descriptions |
-| [API Documentation](docs/API_DOCUMENTATION.md) | Flask route reference |
+| [API Documentation](docs/API_DOCUMENTATION.md) | Legacy Flask route reference; the supported user app is Streamlit |
 | [ELA Documentation](docs/ELA_DOCUMENTATION.md) | Error Level Analysis theory and implementation |
 | [Model Documentation](docs/MODEL_DOCUMENTATION.md) | CNN and MobileNetV2 architecture details |
 | [Developer Guide](docs/DEVELOPER_GUIDE.md) | Coding standards, contribution workflow |
