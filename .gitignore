@@ -231,3 +231,5 @@ coverage.xml
 *.safetensors
 .fuse_hidden*
 artifacts/datasets/
+
+VeritasLens_Promo_Trailer_4K.mp4
