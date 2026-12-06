@@ -862,13 +862,25 @@
 
               <label id="dropZoneLabel" for="fileUploadInput" data-cursor="Upload" class="block cursor-pointer rounded-2xl border-2 border-dashed border-[#E8457C]/45 bg-[#FFF8FA] hover:bg-[#FFEFF4]/70 p-4 text-center transition-all">
                 <input id="fileUploadInput" type="file" accept="image/jpeg,image/png" class="sr-only" />
-                <div class="w-10 h-10 mx-auto rounded-full bg-white border border-[#F3D9E2] text-[#E8457C] flex items-center justify-center shadow-sm">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                  </svg>
+                <div id="uploadPlaceholder">
+                  <div class="w-10 h-10 mx-auto rounded-full bg-white border border-[#F3D9E2] text-[#E8457C] flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                    </svg>
+                  </div>
+                  <p class="text-xs font-bold text-[#2B1822] mt-2">Drop local JPEG or PNG here, or click to browse</p>
+                  <p class="text-[11px] text-[#7B6670] mt-0.5">Preview the upload, then run the selected model.</p>
                 </div>
-                <p class="text-xs font-bold text-[#2B1822] mt-2">Drop local JPEG or PNG here, or click to browse</p>
-                <p class="text-[11px] text-[#7B6670] mt-0.5">Preview the upload, then run the selected model.</p>
+                <div id="uploadPreview" class="hidden items-center gap-3 text-left">
+                  <img id="uploadPreviewImage" class="w-20 h-20 shrink-0 rounded-xl object-cover border border-[#F3D9E2] bg-white" alt="Preview of uploaded image" />
+                  <div class="min-w-0">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wide font-bold text-[#23533D]">
+                      <span class="w-2 h-2 rounded-full bg-[#23533D]"></span>Image uploaded
+                    </span>
+                    <p id="uploadPreviewName" class="text-xs font-bold text-[#2B1822] mt-1 truncate"></p>
+                    <p id="uploadPreviewInfo" class="text-[11px] text-[#7B6670] mt-0.5">Click to choose a different image</p>
+                  </div>
+                </div>
               </label>
 
               <button type="button" id="analyzeImageBtn" data-cursor="Analyze" class="magnetic-target btn-pink w-full px-5 py-3 text-sm font-semibold inline-flex items-center justify-center gap-2">
@@ -1341,6 +1353,35 @@
     let activeElaQ = 90;
     let customImageObj = null;
     let customImageMeta = null;
+
+    function setUploadPreview(src, filename, width, height) {
+      const preview = document.getElementById('uploadPreview');
+      const placeholder = document.getElementById('uploadPlaceholder');
+      const image = document.getElementById('uploadPreviewImage');
+      const name = document.getElementById('uploadPreviewName');
+      const info = document.getElementById('uploadPreviewInfo');
+      const dropZone = document.getElementById('dropZoneLabel');
+      if (!preview || !placeholder || !image || !name || !info || !dropZone) return;
+      if (!src || !filename) {
+        preview.classList.add('hidden');
+        preview.classList.remove('flex');
+        placeholder.classList.remove('hidden');
+        dropZone.classList.add('border-dashed');
+        dropZone.classList.remove('border-solid', 'border-[#E8457C]');
+        return;
+      }
+      image.src = src;
+      image.alt = `Preview of ${filename}`;
+      name.textContent = filename;
+      info.textContent = width && height
+        ? `${width} × ${height} px · Click to replace`
+        : 'Uploaded and ready to analyze · Click to replace';
+      preview.classList.remove('hidden');
+      preview.classList.add('flex');
+      placeholder.classList.add('hidden');
+      dropZone.classList.remove('border-dashed');
+      dropZone.classList.add('border-solid', 'border-[#E8457C]');
+    }
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -1914,6 +1955,7 @@
         const img = new Image();
         img.onload = () => {
           customImageObj = img;
+          setUploadPreview(ev.target.result, file.name, img.width, img.height);
           customImageMeta = {
             filename: file.name,
             provenance: [
@@ -1956,6 +1998,7 @@
       customImageObj = null;
       customImageMeta = null;
       document.getElementById('fileUploadInput').value = '';
+      setUploadPreview(null, null);
       const uploadStatus = document.getElementById('uploadStatus');
       if (uploadStatus) uploadStatus.textContent = 'No image uploaded yet. Choose a JPEG or PNG to begin.';
       const hex = Math.floor(1000 + Math.random() * 9000).toString(16).toUpperCase();

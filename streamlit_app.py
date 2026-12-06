@@ -492,6 +492,15 @@ _HYDRATE_JS = r"""
   var pendingPreview = MODEL_OPTIONS.pending_preview || null;
   var backendUploadReady = !!(pendingPreview || DATA);
   var imgOrig = null, imgEla = null, imgPending = null;
+  if (typeof window.setUploadPreview === 'function') {
+    if (pendingPreview && pendingPreview.orig_url) {
+      window.setUploadPreview(pendingPreview.orig_url, pendingPreview.filename);
+    } else if (DATA && DATA.orig_url) {
+      window.setUploadPreview(DATA.orig_url, DATA.filename);
+    } else {
+      window.setUploadPreview(null, null);
+    }
+  }
   if (pendingPreview) {
     setUploadStatus('Uploaded: ' + pendingPreview.filename + ' · ready to analyze');
   } else if (DATA) {
