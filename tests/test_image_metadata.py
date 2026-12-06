@@ -461,3 +461,50 @@ def test_pdf_report_supports_provenance_without_model_score(tmp_path: Path) -> N
     pdf = ReportService.generate_pdf_report(result, image_path)
 
     assert pdf.startswith(b"%PDF")
+
+
+def test_report_service_sanitizes_unicode_metadata(tmp_path: Path) -> None:
+    """ReportService handles non-Latin-1 Unicode characters without crashing."""
+    image_path = tmp_path / "unicode_meta.jpg"
+    Image.new("RGB", (64, 64), color=(120, 140, 160)).save(image_path, format="JPEG")
+
+    result = {
+        "verdict_label": "AI-generated",
+        "verdict_code": 1,
+        "raw_probability": 0.91,
+        "confidence": 91.0,
+        "model_used": Config.HUGGINGFACE_MODEL_NAME,
+        "model_display_name": "Fine-tuned ViT \u2014 Studio \u201cTest\u201d",
+        "preprocessing_description": "224\u00d7224 RGB",
+        "score_type": "softmax",
+        "classification_source": "model",
+        "metadata_assessment": {
+            "c2pa_validation_state": "not_present",
+            "has_trusted_ai_claim": False,
+            "metadata_clues": ["Generator \u2014 Midjourney \u2728 \u6d4b\u8bd5"],
+        },
+        "disclaimer": Config.HUGGINGFACE_LIMITATION_NOTICE,
+    }
+
+    pdf = ReportService.generate_pdf_report(result, image_path)
+
+    assert pdf.startswith(b"%PDF")
+
+
+def test_read_jpeg_comments_skips_ff_fill_bytes(tmp_path: Path) -> None:
+    """_read_jpeg_comments handles 0xFF fill bytes before a COM marker."""
+    from src.utils.image_metadata import _read_jpeg_comments
+
+    comment = b"Generated with Stable Diffusion"
+    seg_len = len(comment) + 2
+    jpeg_bytes = (
+        b"\xff\xd8"
+        b"\xff\xff\xff\xfe"
+        + seg_len.to_bytes(2, "big")
+        + comment
+        + b"\xff\xd9"
+    )
+    jpeg_path = tmp_path / "fill_bytes.jpg"
+    jpeg_path.write_bytes(jpeg_bytes)
+
+    assert _read_jpeg_comments(jpeg_path) == ["Generated with Stable Diffusion"]

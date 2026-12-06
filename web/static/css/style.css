@@ -516,8 +516,15 @@ a:hover {
 
 .hero-editorial {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding-top: var(--space-4);
   padding-bottom: var(--space-6);
+}
+
+.hero-editorial > .row {
+  position: relative;
+  z-index: 1;
 }
 
 @media (min-width: 992px) {
@@ -563,23 +570,36 @@ a:hover {
 
 .hero-ambient-ring {
   position: absolute;
-  top: -3rem;
-  right: -3rem;
-  width: 14rem;
-  height: 14rem;
+  z-index: 0;
+  top: 50%;
+  right: -18rem;
+  width: min(76vw, 58rem);
+  aspect-ratio: 1;
+  height: auto;
   border-radius: 50%;
-  border: 1px solid var(--pink-300);
-  opacity: 0.25;
+  border: 1px solid color-mix(in srgb, var(--pink-300) 60%, transparent);
+  box-shadow:
+    0 0 0 2.2rem color-mix(in srgb, var(--pink-300) 4%, transparent),
+    0 0 0 5.2rem color-mix(in srgb, var(--pink-300) 3%, transparent);
+  opacity: 0.45;
   pointer-events: none;
   animation: studio-drift 24s ease-in-out infinite;
 }
 
+@media (max-width: 575.98px) {
+  .hero-ambient-ring {
+    right: -12rem;
+    width: 38rem;
+    opacity: 0.3;
+  }
+}
+
 @keyframes studio-drift {
   0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, -50%, 0) scale(1);
   }
   50% {
-    transform: translate3d(-14px, 12px, 0) scale(1.04);
+    transform: translate3d(-14px, calc(-50% + 12px), 0) scale(1.04);
   }
 }
 

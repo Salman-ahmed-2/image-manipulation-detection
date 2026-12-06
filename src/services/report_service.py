@@ -20,6 +20,24 @@ from src.utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def _sanitize_pdf_text(text: str) -> str:
+    """Normalize text to Latin-1 for built-in Helvetica PDF fonts."""
+    replacements = {
+        "\u2014": "-",
+        "\u2013": "-",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2026": "...",
+        "\u00d7": "x",
+        "\u2022": "*",
+    }
+    for src_char, dst_char in replacements.items():
+        text = text.replace(src_char, dst_char)
+    return text.encode("latin-1", errors="replace").decode("latin-1")
+
+
 class ReportService:
     """Generate downloadable image-classification summary reports."""
 
@@ -76,40 +94,56 @@ class ReportService:
             ):
                 raise ValueError("Model confidence must be a finite percentage from 0 to 100.")
 
-            model_display_name = str(
-                results_data.get("model_display_name")
-                or Config.MODEL_DISPLAY_NAMES.get(model_used, model_used)
-            )
-            preprocessing_description = str(
-                results_data.get("preprocessing_description")
-                or Config.MODEL_PREPROCESSING.get(
-                    model_used, "Model-specific preprocessing"
+            model_display_name = _sanitize_pdf_text(
+                str(
+                    results_data.get("model_display_name")
+                    or Config.MODEL_DISPLAY_NAMES.get(model_used, model_used)
                 )
             )
-            score_type = results_data.get("score_type") or Config.MODEL_SCORE_TYPES.get(
-                model_used, "model"
+            preprocessing_description = _sanitize_pdf_text(
+                str(
+                    results_data.get("preprocessing_description")
+                    or Config.MODEL_PREPROCESSING.get(
+                        model_used, "Model-specific preprocessing"
+                    )
+                )
             )
-            positive_label = Config.MODEL_POSITIVE_LABELS.get(
-                model_used,
-                Config.CIFAKE_CLASS_LABELS[1],
+            score_type = _sanitize_pdf_text(
+                str(
+                    results_data.get("score_type")
+                    or Config.MODEL_SCORE_TYPES.get(model_used, "model")
+                )
+            )
+            positive_label = _sanitize_pdf_text(
+                str(
+                    Config.MODEL_POSITIVE_LABELS.get(
+                        model_used,
+                        Config.CIFAKE_CLASS_LABELS[1],
+                    )
+                )
             )
             threshold = Config.MODEL_THRESHOLDS.get(
                 model_used,
                 Config.CLASSIFICATION_THRESHOLD,
             )
-            classification_source = str(results_data.get("classification_source", "model"))
-            task_name = str(
-                results_data.get(
-                    "task_name",
-                    Config.MODEL_TASK_NAMES.get(model_used, "Image classification"),
+            classification_source = _sanitize_pdf_text(
+                str(results_data.get("classification_source", "model"))
+            )
+            task_name = _sanitize_pdf_text(
+                str(
+                    results_data.get(
+                        "task_name",
+                        Config.MODEL_TASK_NAMES.get(model_used, "Image classification"),
+                    )
                 )
             )
             metadata_assessment = results_data.get("metadata_assessment", {})
-            metadata_clues = metadata_assessment.get("metadata_clues", [])
-            if not isinstance(metadata_clues, list):
+            raw_clues = metadata_assessment.get("metadata_clues", [])
+            if not isinstance(raw_clues, list):
                 raise ValueError("Metadata clues must be provided as a list.")
-            limitation_notice = str(
-                results_data.get("disclaimer", Config.CIFAKE_LIMITATION_NOTICE)
+            metadata_clues = [_sanitize_pdf_text(str(clue)) for clue in raw_clues]
+            limitation_notice = _sanitize_pdf_text(
+                str(results_data.get("disclaimer", Config.CIFAKE_LIMITATION_NOTICE))
             )
             timestamp = str(
                 results_data.get("timestamp") or datetime.now(timezone.utc).isoformat()
@@ -248,7 +282,7 @@ class ReportService:
                     else ()
                 ),
                 "C2PA validation state: "
-                f"{metadata_assessment.get('c2pa_validation_state', 'unknown')}",
+                f"{_sanitize_pdf_text(str(metadata_assessment.get('c2pa_validation_state', 'unknown')))}",
                 "Unverified metadata clues: "
                 + ("; ".join(metadata_clues) or "None found"),
             )

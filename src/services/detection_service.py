@@ -19,7 +19,10 @@ from src.utils.image_metadata import (
     Stage1Result,
     analyze_metadata,
     inspect_image_metadata,
+    metadata_assessment_from_stage1,
 )
+
+_DEFAULT_INSPECT_IMAGE_METADATA = inspect_image_metadata
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -80,7 +83,10 @@ class DetectionService:
 
             # --- Stage 1: Metadata & Provenance Filter -----------------------
             stage1 = analyze_metadata(original_path)
-            metadata = inspect_image_metadata(original_path)
+            if inspect_image_metadata is _DEFAULT_INSPECT_IMAGE_METADATA:
+                metadata = metadata_assessment_from_stage1(stage1)
+            else:
+                metadata = inspect_image_metadata(original_path)
 
             if selected_model == Config.BOTH_MODELS_NAME:
                 prediction, classification_source, individual_predictions = (

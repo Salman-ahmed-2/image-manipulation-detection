@@ -40,7 +40,10 @@ def plot_confusion_matrix(
     if set(cm_dict) != set(_COUNT_KEYS):
         raise ValueError(f"cm_dict must contain exactly these keys: {_COUNT_KEYS}.")
     counts = [cm_dict[key] for key in _COUNT_KEYS]
-    if any(not isinstance(value, (int, np.integer)) or value < 0 for value in counts):
+    if any(
+        isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < 0
+        for value in counts
+    ):
         raise ValueError("Confusion-matrix counts must be non-negative integers.")
 
     matrix = np.array([[cm_dict["tn"], cm_dict["fp"]], [cm_dict["fn"], cm_dict["tp"]]])

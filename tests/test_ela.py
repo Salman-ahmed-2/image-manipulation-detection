@@ -93,6 +93,15 @@ def test_generate_raises_for_missing_source_path(tmp_path: Path) -> None:
 		ELAGenerator.generate(tmp_path / "missing.jpg")
 
 
+@pytest.mark.parametrize("quality", [True, False])
+def test_generate_rejects_boolean_quality(quality: bool) -> None:
+	"""Reject boolean values passed as JPEG recompression quality."""
+	image = Image.new("RGB", (4, 4))
+
+	with pytest.raises(ValueError, match="Quality must be between"):
+		ELAGenerator.generate(image, quality=quality)
+
+
 def test_generate_raises_for_undecodable_source(tmp_path: Path) -> None:
 	"""Propagate a decoding error for a file that is not a supported image."""
 	source_path = tmp_path / "invalid.jpg"

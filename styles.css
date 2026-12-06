@@ -1,0 +1,793 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,700&display=swap');
+
+/* =========================================================================
+   1. DUAL THEME TOKENS (mirrors theme.html)
+      light = Studio Pink      dark = Monochrome B&W
+   The theme toggle lives inside the embedded theme.html. It writes
+   data-vl-theme="light|dark" onto the parent <html>, so every native
+   Streamlit element below follows it instantly, with no rerun.
+   Without the attribute we fall back to the OS colour scheme.
+   ========================================================================= */
+:root,
+html[data-vl-theme="light"],
+.vl-light {
+  color-scheme: light;
+  --bg: #FFF8FA;
+  --sf: #FFFFFF;
+  --sf-glass: rgba(255, 255, 255, 0.88);
+  --sf-pill: rgba(255, 255, 255, 0.86);
+  --tint: #FFEFF4;
+  --tint-soft: rgba(255, 239, 244, 0.75);
+  --pk: #E8457C;
+  --pk-deep: #C92E64;
+  --pk-soft: rgba(232, 69, 124, 0.08);
+  --pk-glow: rgba(232, 69, 124, 0.14);
+  --ink: #2B1822;
+  --mut: #7B6670;
+  --ln: #F3D9E2;
+  --ok: #23533D;
+  --ok-bg: #E6F2EB;
+  --bad: #9E1C49;
+  --bad-bg: #FBE3EC;
+  --nav-pill-bg: #2B1822;
+  --nav-pill-ink: #FFFFFF;
+  --cta-bg: #E8457C;
+  --cta-bg-hover: #C92E64;
+  --cta-ink: #FFFFFF;
+  --cta-shadow: 0 14px 30px -10px rgba(232, 69, 124, 0.65);
+  --cta-shadow-hover: 0 18px 36px -10px rgba(232, 69, 124, 0.8);
+  --card-shadow: 0 24px 54px -32px rgba(232, 69, 124, 0.35), 0 4px 16px -6px rgba(43, 24, 34, 0.04);
+  --card-shadow-hover: 0 30px 62px -28px rgba(232, 69, 124, 0.45), 0 8px 20px -6px rgba(43, 24, 34, 0.06);
+  --ring-inset-shadow: inset 0 8px 26px rgba(232, 69, 124, 0.12);
+  --marquee-stroke: rgba(232, 69, 124, 0.42);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html[data-vl-theme="dark"],
+.vl-dark {
+  color-scheme: dark;
+  --bg: #070708;
+  --sf: #0E0F12;
+  --sf-glass: rgba(14, 15, 18, 0.88);
+  --sf-pill: rgba(14, 15, 18, 0.88);
+  --tint: #16171C;
+  --tint-soft: rgba(22, 23, 28, 0.9);
+  --pk: #FFFFFF;
+  --pk-deep: #E5E7EB;
+  --pk-soft: rgba(255, 255, 255, 0.07);
+  --pk-glow: rgba(255, 255, 255, 0.09);
+  --ink: #F4F4F6;
+  --mut: #9A9CA6;
+  --ln: #22242B;
+  --ok: #34D399;
+  --ok-bg: rgba(52, 211, 153, 0.13);
+  --bad: #F87171;
+  --bad-bg: rgba(248, 113, 113, 0.14);
+  --nav-pill-bg: #16171C;
+  --nav-pill-ink: #FFFFFF;
+  --cta-bg: #FFFFFF;
+  --cta-bg-hover: #E5E7EB;
+  --cta-ink: #070708;
+  --cta-shadow: 0 14px 30px -10px rgba(255, 255, 255, 0.22);
+  --cta-shadow-hover: 0 18px 36px -10px rgba(255, 255, 255, 0.34);
+  --card-shadow: 0 24px 56px -32px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --card-shadow-hover: 0 30px 64px -28px rgba(0, 0, 0, 0.96), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --ring-inset-shadow: inset 0 8px 26px rgba(0, 0, 0, 0.55);
+  --marquee-stroke: rgba(255, 255, 255, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-vl-theme]) {
+    color-scheme: dark;
+    --bg: #070708;
+    --sf: #0E0F12;
+    --sf-glass: rgba(14, 15, 18, 0.88);
+    --sf-pill: rgba(14, 15, 18, 0.88);
+    --tint: #16171C;
+    --tint-soft: rgba(22, 23, 28, 0.9);
+    --pk: #FFFFFF;
+    --pk-deep: #E5E7EB;
+    --pk-soft: rgba(255, 255, 255, 0.07);
+    --pk-glow: rgba(255, 255, 255, 0.09);
+    --ink: #F4F4F6;
+    --mut: #9A9CA6;
+    --ln: #22242B;
+    --ok: #34D399;
+    --ok-bg: rgba(52, 211, 153, 0.13);
+    --bad: #F87171;
+    --bad-bg: rgba(248, 113, 113, 0.14);
+    --nav-pill-bg: #16171C;
+    --cta-bg: #FFFFFF;
+    --cta-bg-hover: #E5E7EB;
+    --cta-ink: #070708;
+    --cta-shadow: 0 14px 30px -10px rgba(255, 255, 255, 0.22);
+    --cta-shadow-hover: 0 18px 36px -10px rgba(255, 255, 255, 0.34);
+    --card-shadow: 0 24px 56px -32px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --card-shadow-hover: 0 30px 64px -28px rgba(0, 0, 0, 0.96), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --ring-inset-shadow: inset 0 8px 26px rgba(0, 0, 0, 0.55);
+    --marquee-stroke: rgba(255, 255, 255, 0.28);
+  }
+}
+
+@property --p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* =========================================================================
+   2. BASE: page, type, Streamlit chrome
+   ========================================================================= */
+html, body, [class*="css"] {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.stApp {
+  position: relative !important;
+  height: auto !important;
+  min-height: 100vh;
+  overflow: visible !important;
+  background-color: var(--bg);
+  background-image: radial-gradient(70% 38% at 50% 0%, var(--pk-soft) 0%, transparent 100%);
+  color: var(--ink);
+  transition: background-color 0.38s var(--ease), color 0.38s var(--ease);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .vl-display {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  letter-spacing: -0.03em;
+  color: var(--ink) !important;
+}
+
+.stApp p, .stApp li, .stApp label, .stApp [data-testid="stMarkdownContainer"] {
+  color: var(--ink);
+}
+
+.stApp a { color: var(--pk); }
+
+code, pre, .vl-mono {
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+.stApp code {
+  background: var(--tint);
+  color: var(--ink);
+  border-radius: 6px;
+}
+
+/* Hide default Streamlit chrome so the app reads as one surface with theme.html */
+#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] {
+  visibility: hidden;
+  height: 0;
+}
+header[data-testid="stHeader"] { background: transparent; height: 0; }
+
+/* The themed iframe owns the whole page height and document-level scroll. */
+[data-testid="stAppViewContainer"] {
+  position: relative !important;
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
+}
+
+[data-testid="stMain"] {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
+}
+
+[data-testid="stMain"] > div:first-child {
+  min-height: 100vh;
+}
+
+/* No sidebar: every control is inline */
+section[data-testid="stSidebar"],
+div[data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"] {
+  display: none !important;
+}
+
+.block-container {
+  width: 100vw !important;
+  max-width: none !important;
+  min-width: 100vw !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+[data-testid="stMainBlockContainer"],
+[data-testid="stVerticalBlock"],
+[data-testid="stElementContainer"] {
+  width: 100vw !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+[data-testid="stAppViewContainer"],
+[data-testid="stApp"] {
+  width: 100vw !important;
+  max-width: 100vw !important;
+}
+
+/* =========================================================================
+   3. EMBEDDED theme.html FRAME
+   ========================================================================= */
+iframe[title="streamlit.components.v1.html"],
+iframe[title="st.iframe"] {
+  display: block;
+  width: 100vw;
+  max-width: 100vw;
+  margin: 0;
+  height: 900px;
+  min-height: 0;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg);
+}
+
+/* Prevent Streamlit's stale-element dimming from dulling the UI during reruns */
+[data-stale="true"],
+[data-testid="stElementContainer"][data-stale="true"],
+[data-testid="stVerticalBlock"][data-stale="true"],
+[data-testid="stAppViewContainer"] [data-stale="true"] {
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+.st-key-vl-hidden-controls {
+  position: fixed !important;
+  top: 0 !important;
+  left: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+
+/* =========================================================================
+   4. SECTION HEADER + REUSABLE CARDS
+   ========================================================================= */
+.vl-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.25rem 0 1.25rem 0;
+}
+
+.vl-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pk);
+}
+
+.vl-section-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.4vw, 3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--ink);
+  margin: 0.25rem 0 0 0;
+}
+
+.vl-section-title em {
+  font-style: normal;
+  color: var(--pk);
+}
+
+.vl-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--mut);
+  background: var(--sf-pill);
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+}
+
+.vl-pill strong { color: var(--ink); }
+
+.vl-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mut);
+}
+.vl-dot.ok { background: var(--ok); animation: vlPulse 2s infinite; }
+.vl-dot.bad { background: var(--bad); }
+
+@keyframes vlPulse {
+  0% { box-shadow: 0 0 0 0 var(--pk-glow); }
+  75% { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.studio-card {
+  background: var(--sf-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--ln);
+  border-radius: 22px;
+  padding: 1.35rem 1.5rem;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.25s ease;
+  margin-bottom: 1rem;
+}
+
+.studio-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--pk);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.vl-step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--pk);
+  margin-bottom: 0.35rem;
+}
+
+.vl-card-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.vl-card-copy {
+  color: var(--mut) !important;
+  font-size: 0.86rem;
+  margin: 0.4rem 0 0 0;
+  line-height: 1.5;
+}
+
+/* Stat strip */
+.vl-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.vl-stat-grid .studio-card { margin: 0; padding: 1rem 1.2rem; }
+
+.vl-stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--mut);
+}
+
+.vl-stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 0.2rem;
+}
+
+.vl-stat-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--pk);
+}
+
+/* =========================================================================
+   5. VERDICT: banner, confidence ring, per-model score bars, notes
+   ========================================================================= */
+.vl-verdict {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+@media (max-width: 720px) {
+  .vl-verdict { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+}
+
+.vl-ring {
+  --ring-color: var(--bad);
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--ring-color) calc(var(--p) * 1%), var(--tint) 0);
+  animation: vlRing 1.1s var(--ease) both;
+}
+
+.vl-ring.ok { --ring-color: var(--ok); }
+
+.vl-ring::before {
+  content: "";
+  position: absolute;
+  inset: 16px;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: 50%;
+  box-shadow: var(--ring-inset-shadow);
+}
+
+.vl-ring-inner { position: relative; text-align: center; }
+
+.vl-ring-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+.vl-ring-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  font-size: 2.3rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+@keyframes vlRing { from { --p: 0; } }
+
+.vl-chip {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.28rem 0.85rem;
+}
+.vl-chip.ok { background: var(--ok-bg); color: var(--ok); }
+.vl-chip.bad { background: var(--bad-bg); color: var(--bad); }
+.vl-chip.neutral { background: var(--tint); color: var(--mut); font-weight: 600; }
+
+.vl-verdict-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0.6rem 0 0.35rem 0;
+}
+
+.vl-verdict-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--mut);
+}
+
+.vl-score { margin-top: 0.9rem; }
+
+.vl-score-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.vl-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+
+.vl-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pk);
+  animation: vlGrow 0.9s var(--ease) both;
+}
+.vl-bar.ok > span { background: var(--ok); }
+.vl-bar.bad > span { background: var(--bad); }
+
+@keyframes vlGrow { from { width: 0; } }
+
+.vl-note {
+  background: var(--tint-soft);
+  border: 1px solid var(--ln);
+  border-left: 3px solid var(--pk);
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  font-size: 0.86rem;
+  color: var(--mut) !important;
+  margin: 0.75rem 0;
+}
+
+.vl-note strong { color: var(--ink); }
+
+.sp-skeleton {
+  height: 18px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--tint) 25%, var(--bg) 50%, var(--tint) 75%);
+  background-size: 200% 100%;
+  animation: vlShimmer 1.3s infinite linear;
+  margin-bottom: 0.6rem;
+}
+
+@keyframes vlShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* =========================================================================
+   6. NATIVE WIDGETS: tabs, buttons, inputs, uploader, expander, media
+   ========================================================================= */
+/* Tabs as pills */
+[data-baseweb="tab-list"] {
+  gap: 0.4rem;
+  background: transparent;
+  border-bottom: 1px solid var(--ln);
+  padding-bottom: 0.5rem;
+}
+
+button[data-baseweb="tab"] {
+  background: var(--sf-pill) !important;
+  border: 1px solid var(--ln) !important;
+  border-radius: 999px !important;
+  padding: 0.4rem 1.1rem !important;
+  height: auto !important;
+}
+
+button[data-baseweb="tab"] p {
+  color: var(--mut) !important;
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+  background: var(--tint) !important;
+  border-color: var(--pk) !important;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] p { color: var(--ink) !important; }
+
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"] { display: none; }
+
+/* Buttons */
+.stButton > button,
+.stDownloadButton > button,
+[data-testid="stBaseButton-secondary"],
+[data-testid="stBaseButton-primary"] {
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease !important;
+}
+
+.stButton > button[kind="secondary"],
+.stDownloadButton > button[kind="secondary"],
+[data-testid="stBaseButton-secondary"] {
+  background: var(--sf-pill) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--ln) !important;
+}
+
+.stButton > button[kind="secondary"]:hover,
+[data-testid="stBaseButton-secondary"]:hover {
+  border-color: var(--pk) !important;
+  color: var(--ink) !important;
+}
+
+.stButton > button[kind="primary"],
+.stDownloadButton > button[kind="primary"],
+[data-testid="stBaseButton-primary"] {
+  background: var(--cta-bg) !important;
+  color: var(--cta-ink) !important;
+  border: none !important;
+  font-weight: 700 !important;
+  box-shadow: var(--cta-shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.stButton > button[kind="primary"] p,
+.stDownloadButton > button[kind="primary"] p,
+[data-testid="stBaseButton-primary"] p {
+  color: var(--cta-ink) !important;
+}
+
+.stButton > button[kind="primary"]:hover,
+.stDownloadButton > button[kind="primary"]:hover,
+[data-testid="stBaseButton-primary"]:hover {
+  background: var(--cta-bg-hover) !important;
+  box-shadow: var(--cta-shadow-hover);
+  transform: translateY(-1px);
+}
+
+/* Light sweep on the primary CTA, as in theme.html */
+.stButton > button[kind="primary"]::before,
+[data-testid="stBaseButton-primary"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-125%);
+  animation: vlSweep 3.4s infinite;
+  pointer-events: none;
+}
+
+@keyframes vlSweep { 45%, 100% { transform: translateX(125%); } }
+
+/* Labels */
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] label {
+  color: var(--mut) !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Select box */
+[data-baseweb="select"] > div {
+  background: var(--sf) !important;
+  border: 1px solid var(--ln) !important;
+  border-radius: 14px !important;
+  color: var(--ink) !important;
+}
+
+[data-baseweb="select"] > div:hover { border-color: var(--pk) !important; }
+[data-baseweb="select"] span, [data-baseweb="select"] input { color: var(--ink) !important; }
+[data-baseweb="select"] svg { fill: var(--mut); }
+
+[data-baseweb="popover"] ul,
+[data-baseweb="menu"] {
+  background: var(--sf) !important;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+}
+
+[data-baseweb="popover"] li { color: var(--ink) !important; }
+[data-baseweb="popover"] li:hover,
+[data-baseweb="popover"] li[aria-selected="true"] { background: var(--tint) !important; }
+
+/* Checkbox */
+[data-baseweb="checkbox"] span:last-child { color: var(--ink) !important; }
+
+/* File uploader */
+[data-testid="stFileUploaderDropzone"] {
+  background: var(--tint-soft) !important;
+  border: 2px dashed var(--pk) !important;
+  border-radius: 22px !important;
+  color: var(--ink) !important;
+  padding: 1.25rem !important;
+}
+
+[data-testid="stFileUploaderDropzone"] span,
+[data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzoneInstructions"] * {
+  color: var(--mut) !important;
+}
+
+[data-testid="stFileUploaderDropzone"] svg { color: var(--pk); }
+
+[data-testid="stFileUploaderFile"] * { color: var(--ink) !important; }
+
+/* Expander and st.status */
+[data-testid="stExpander"] details,
+[data-testid="stStatus"] {
+  background: var(--sf-glass) !important;
+  border: 1px solid var(--ln) !important;
+  border-radius: 18px !important;
+}
+
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span { color: var(--ink) !important; font-weight: 600; }
+
+/* Progress */
+.stProgress > div > div > div > div { background-color: var(--pk) !important; }
+.stProgress > div > div > div { background-color: var(--tint) !important; }
+
+/* Images */
+[data-testid="stImage"] img {
+  border-radius: 18px;
+  border: 1px solid var(--ln);
+  box-shadow: var(--card-shadow);
+}
+
+[data-testid="stImageCaption"], [data-testid="stCaptionContainer"] {
+  color: var(--mut) !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+}
+
+/* Native metric (evaluation tab) as a studio card */
+[data-testid="stMetric"] {
+  background: var(--sf-glass);
+  border: 1px solid var(--ln);
+  border-radius: 22px;
+  padding: 1rem 1.25rem;
+  box-shadow: var(--card-shadow);
+}
+
+[data-testid="stMetricLabel"] p {
+  color: var(--mut) !important;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+[data-testid="stMetricValue"] {
+  font-family: 'JetBrains Mono', monospace !important;
+  color: var(--ink) !important;
+}
+
+[data-testid="stMetricDelta"] { color: var(--pk) !important; }
+
+/* Alerts that remain (errors from the pipeline) */
+[data-testid="stAlert"] {
+  background: var(--bad-bg) !important;
+  border: 1px solid var(--ln) !important;
+  border-radius: 16px !important;
+}
+
+[data-testid="stAlert"] * { color: var(--bad) !important; }
+
+/* Toast */
+[data-testid="stToast"] {
+  background: var(--nav-pill-bg) !important;
+  border: 1px solid var(--ln);
+  border-radius: 16px !important;
+}
+
+[data-testid="stToast"] * { color: var(--nav-pill-ink) !important; }
+
+/* =========================================================================
+   7. FOOTER MARQUEE (outlined, as in theme.html section 05)
+   ========================================================================= */
+.vl-marquee-wrap { overflow: hidden; padding: 1.5rem 0 0.5rem 0; user-select: none; }
+
+.vl-marquee {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  letter-spacing: -0.03em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--marquee-stroke);
+  animation: vlMarquee 26s linear infinite;
+}
+
+@keyframes vlMarquee { to { transform: translateX(-50%); } }
+
+/* =========================================================================
+   8. REDUCED MOTION
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .studio-card, .vl-ring, .vl-bar > span, .vl-marquee, .vl-dot.ok,
+  .sp-skeleton, .stButton > button, .stButton > button::before,
+  [data-testid="stBaseButton-primary"]::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

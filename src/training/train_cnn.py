@@ -80,14 +80,37 @@ def build_dataset_frame(
         raise FileNotFoundError(f"Dataset split CSV not found: {csv_path}")
 
     dataframe = pd.read_csv(csv_path)
-    required_columns = {"filepath", "label"}
+    required_columns = {"label"}
     missing = sorted(required_columns - set(dataframe.columns))
     if missing:
         raise ValueError(f"Dataset split CSV is missing required columns: {missing}")
 
-    subset = dataframe[dataframe.get("split", "train") == split_name].copy()
+    if "split" in dataframe.columns:
+        subset = dataframe[dataframe["split"] == split_name].copy()
+    elif split_name == "train":
+        subset = dataframe.copy()
+    else:
+        subset = dataframe.iloc[0:0].copy()
     if subset.empty:
         raise ValueError(f"No rows found for split '{split_name}' in {csv_path}")
+
+    if "filepath" not in subset.columns:
+        if "image_id" not in subset.columns:
+            raise ValueError("Dataset split CSV must contain either filepath or image_id.")
+        inventory_path = Path(Config.DATASET_INVENTORY_PATH)
+        if not inventory_path.is_file():
+            raise FileNotFoundError(f"Dataset inventory CSV not found: {inventory_path}")
+        inventory = pd.read_csv(inventory_path)
+        if not {"image_id", "filepath"}.issubset(inventory.columns):
+            raise ValueError("Dataset inventory CSV must contain image_id and filepath.")
+        subset = subset.merge(
+            inventory.loc[:, ["image_id", "filepath"]],
+            on="image_id",
+            how="left",
+            validate="many_to_one",
+        )
+    if subset["filepath"].isna().any() or subset["filepath"].eq("").any():
+        raise ValueError(f"Dataset split '{split_name}' contains a missing image path.")
 
     image_arrays = np.stack(
         [_load_image_array(path) for path in subset["filepath"].tolist()],
@@ -101,8 +124,9 @@ def build_training_datasets(
     split_csv: str | Path,
 ) -> tuple[tf.data.Dataset, tf.data.Dataset, dict[int, float]]:
     """Construct TensorFlow datasets and class weights from the split CSV."""
-    train_images, train_labels = build_dataset_frame(split_csv, "train")
-    val_images, val_labels = build_dataset_frame(split_csv, "val")
+    train_name, validation_name, _ = Config.DATASET_SPLIT_NAMES
+    train_images, train_labels = build_dataset_frame(split_csv, train_name)
+    val_images, val_labels = build_dataset_frame(split_csv, validation_name)
 
     train_dataset = tf.data.Dataset.from_tensor_slices((train_images, train_labels))
     train_dataset = train_dataset.shuffle(buffer_size=len(train_images))
@@ -118,7 +142,7 @@ def build_training_datasets(
 
 
 def train_cnn(
-    split_csv: str | Path = Config.SPLITS_DIR / "dataset_split.csv",
+    split_csv: str | Path = Config.DATASET_SPLIT_PATH,
     model_name: str = "cnn_model",
     epochs: int = Config.DEFAULT_EPOCHS,
 ) -> tuple[tf.keras.Model, tf.keras.callbacks.History]:

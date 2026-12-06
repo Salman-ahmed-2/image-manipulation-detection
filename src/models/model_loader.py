@@ -7,6 +7,7 @@ Supports graceful fallback mock predictors when weights files are absent.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 import numpy as np
@@ -163,6 +164,7 @@ class ModelLoader:
         cls._registry.pop(name, None)
         cls._load_errors.pop(name, None)
         try:
+            os.environ.setdefault("USE_TF", "0")
             import torch
             from transformers import AutoImageProcessor, AutoModelForImageClassification
             if not hasattr(torch, "inference_mode"):

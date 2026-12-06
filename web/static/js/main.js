@@ -306,4 +306,14 @@ document.addEventListener("DOMContentLoaded", () => {
     loadingOverlay.classList.remove("d-none");
     loadingOverlay.setAttribute("aria-hidden", "false");
   });
+
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      submitButton.disabled = false;
+      submitButtonText.textContent = "Analyze Image";
+      submitSpinner.classList.add("d-none");
+      loadingOverlay.classList.add("d-none");
+      loadingOverlay.setAttribute("aria-hidden", "true");
+    }
+  });
 });

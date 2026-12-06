@@ -176,22 +176,15 @@ def analyze_metadata(image_path: Path) -> Stage1Result:
     return result
 
 
-def inspect_image_metadata(image_path: Path) -> MetadataAssessment:
-    """Legacy wrapper producing the ``MetadataAssessment`` the app expects.
-
-    Delegates to :func:`analyze_metadata` and maps its richer output back to
-    the original three-field dataclass so that ``DetectionService`` and
-    templates keep working without changes.
+def metadata_assessment_from_stage1(stage1: Stage1Result) -> MetadataAssessment:
+    """Map a ``Stage1Result`` to the legacy ``MetadataAssessment`` contract.
 
     Args:
-        image_path: Path to a validated, locally stored image.
+        stage1: Populated Stage 1 metadata analysis result.
 
     Returns:
         A backward-compatible metadata assessment.
     """
-    stage1 = analyze_metadata(image_path)
-
-    # Derive the legacy fields from the Stage 1 result.
     c2pa_state = "not_present"
     if stage1.c2pa.present:
         if stage1.c2pa.valid is True:
@@ -208,15 +201,29 @@ def inspect_image_metadata(image_path: Path) -> MetadataAssessment:
         and any(e.source == "c2pa" for e in stage1.evidence)
     )
 
-    clues: list[str] = []
-    for ev in stage1.evidence:
-        clues.append(ev.note)
+    clues = [ev.note for ev in stage1.evidence]
 
     return MetadataAssessment(
         c2pa_validation_state=c2pa_state,
         has_trusted_ai_claim=has_trusted,
         metadata_clues=tuple(sorted(set(clues))),
     )
+
+
+def inspect_image_metadata(image_path: Path) -> MetadataAssessment:
+    """Legacy wrapper producing the ``MetadataAssessment`` the app expects.
+
+    Delegates to :func:`analyze_metadata` and maps its richer output back to
+    the original three-field dataclass so that ``DetectionService`` and
+    templates keep working without changes.
+
+    Args:
+        image_path: Path to a validated, locally stored image.
+
+    Returns:
+        A backward-compatible metadata assessment.
+    """
+    return metadata_assessment_from_stage1(analyze_metadata(image_path))
 
 
 # ---------------------------------------------------------------------------
@@ -817,13 +824,20 @@ def _read_jpeg_comments(image_path: Path) -> list[str]:
                 return comments
 
             while True:
-                marker = fh.read(2)
-                if len(marker) < 2:
+                byte = fh.read(1)
+                if not byte:
                     break
-                if marker[0:1] != b"\xff":
+                if byte != b"\xff":
                     break
+                # Skip any 0xFF fill bytes per JPEG spec
+                while byte == b"\xff":
+                    byte = fh.read(1)
+                    if not byte:
+                        return comments
 
-                marker_type = marker[1]
+                marker_type = byte[0]
+                if marker_type == 0x00:
+                    continue
 
                 # SOS (Start of Scan) or EOI (End of Image) — stop scanning
                 if marker_type in (0xDA, 0xD9):

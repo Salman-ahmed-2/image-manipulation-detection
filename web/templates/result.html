@@ -212,7 +212,36 @@
     </div>
   </div>
 
-  {% if stage1 and result_model_task == 'ai_vs_real' %}
+  {% if individual_predictions is defined and individual_predictions %}
+  <section class="studio-card p-4 mb-4" data-reveal aria-labelledby="individualPredictionsTitle">
+    <h2 class="h5 mb-3" id="individualPredictionsTitle">Individual Model Breakdown</h2>
+    <div class="row g-3">
+      {% for key in ('vit', 'cnn') %}
+      {% set item = individual_predictions.get(key) %}
+      {% if item %}
+      <div class="col-md-6">
+        <div class="p-3 rounded border">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-semibold">{{ item.get('display_name', key|upper) }}</span>
+            <span class="badge {% if item.get('verdict_code', 0) == 0 %}text-bg-success{% else %}text-bg-danger{% endif %}">
+              {{ item.get('verdict_label', 'Unknown') }}
+            </span>
+          </div>
+          <p class="small text-muted-studio mb-0">
+            {{ item.get('task_name', '') }}
+            {% if item.get('raw_probability') is not none %}
+            · Score: {{ "%.4f"|format(item.get('raw_probability')|float) }}
+            {% endif %}
+          </p>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if stage1 and result_model_task in ('ai_vs_real', 'both') %}
   <section class="studio-card p-4 mb-4" data-reveal aria-labelledby="whyWeThinkThisTitle">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
       <h2 class="h5 mb-0" id="whyWeThinkThisTitle">Why we think this</h2>

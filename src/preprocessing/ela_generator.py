@@ -42,7 +42,11 @@ class ELAGenerator:
 			IOError: If the source image cannot be decoded.
 			TypeError: If image_input is not a path or PIL Image object.
 		"""
-		if not Config.ELA_MIN_QUALITY <= quality <= Config.ELA_MAX_QUALITY:
+		if (
+			isinstance(quality, bool)
+			or not isinstance(quality, int)
+			or not Config.ELA_MIN_QUALITY <= quality <= Config.ELA_MAX_QUALITY
+		):
 			raise ValueError(
 				f"Quality must be between {Config.ELA_MIN_QUALITY} and "
 				f"{Config.ELA_MAX_QUALITY}, received: {quality}"
