@@ -22,7 +22,7 @@ flowchart TD
     Service --> Provenance[C2PA and EXIF/XMP inspection]
     Service --> Preprocess[Model-specific image preprocessing]
     Preprocess --> ViT[Fine-tuned Hugging Face ViT]
-    Preprocess --> CNN[CASIA + IMD2020 CNN v3]
+    Preprocess --> CNN[CASIA + IMD2020 CNN v4]
     Service --> ELA[ELAService]
     Service --> Report[ReportService]
     ViT --> Result[Task-specific result and limitations]
@@ -64,10 +64,10 @@ prove manipulation.
 
 ## Model and deployment requirements
 
-The configured ViT is the ArtiFact v7 checkpoint. Its weights are large and are not
-tracked in Git; local runs need the weights in the configured checkpoint directory or a
-configured Hugging Face repository. The CASIA + IMD2020 v3 checkpoint must be extracted
-to the path in `config.py` before that option can run. A missing or invalid checkpoint
+The active configured checkpoints are ViT v9 and CASIA + IMD2020 CNN v4. Local runs
+load them from the fine-tuned archives under `artifacts/datasets/`; the archives must be
+available before inference. Evaluation metrics and their evidence limits are documented
+in the active [evaluation report](../../EVALUATION_REPORT.md). A missing or invalid checkpoint
 must be reported as unavailable rather than replaced with fabricated predictions.
 
 For Streamlit Community Cloud, configure the Streamlit app's main file as

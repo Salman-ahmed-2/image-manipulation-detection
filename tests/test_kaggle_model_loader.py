@@ -71,7 +71,7 @@ def test_manipulation_loader_finds_cnn_inside_kaggle_dataset(
 ) -> None:
     """Load the CNN checkpoint from a nested Kaggle dataset directory."""
     dataset_dir = tmp_path / "dataset"
-    checkpoint = dataset_dir / "casia_cnn_v3" / "casia_manipulation_cnn_v3.keras"
+    checkpoint = dataset_dir / "casia_cnn_v4" / "casia_manipulation_cnn_v4.keras"
     checkpoint.parent.mkdir(parents=True)
     checkpoint.write_bytes(b"synthetic checkpoint placeholder")
     loaded_paths: list[str] = []
@@ -83,7 +83,8 @@ def test_manipulation_loader_finds_cnn_inside_kaggle_dataset(
             del training
             return np.zeros((tensor.shape[0], 1), dtype=np.float32)
 
-    def load_model(path: str) -> StubModel:
+    def load_model(path: str, compile: bool = True) -> StubModel:
+        del compile
         loaded_paths.append(path)
         return StubModel()
 
@@ -96,6 +97,11 @@ def test_manipulation_loader_finds_cnn_inside_kaggle_dataset(
         Config,
         "MODEL_PATH_MANIPULATION_CNN",
         tmp_path / "local-model-is-not-present.keras",
+    )
+    monkeypatch.setattr(
+        Config,
+        "MANIPULATION_MODEL_ARCHIVE",
+        tmp_path / "local-archive-is-not-present.zip",
     )
     monkeypatch.setattr(Config, "KAGGLE_CNN_FILENAME", checkpoint.name)
     monkeypatch.setattr(
@@ -156,6 +162,11 @@ def test_vit_loader_finds_weights_in_kaggle_subdirectory(
     monkeypatch.setattr(model_loader, "HuggingFaceImageClassifier", FakeClassifier)
     monkeypatch.setattr(Config, "HUGGINGFACE_FINETUNED_MODEL_ID", None)
     monkeypatch.setattr(Config, "HUGGINGFACE_FINETUNED_MODEL_DIR", tmp_path / "missing-local")
+    monkeypatch.setattr(
+        Config,
+        "HUGGINGFACE_FINETUNED_MODEL_ARCHIVE",
+        tmp_path / "local-archive-is-not-present.zip",
+    )
     monkeypatch.setattr(Config, "KAGGLE_VIT_SUBDIR", "huggingface_vit")
     monkeypatch.setattr(
         ModelLoader,

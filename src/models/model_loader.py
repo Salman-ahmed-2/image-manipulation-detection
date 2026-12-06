@@ -8,8 +8,11 @@ Supports graceful fallback mock predictors when weights files are absent.
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
+from zipfile import BadZipFile, ZipFile
+
 import numpy as np
 from PIL import Image
 
@@ -70,6 +73,63 @@ class ModelLoader:
     _kaggle_dataset_dir: Optional[Path] = None
 
     @classmethod
+    def _extract_archive_members(
+        cls,
+        archive_path: Path,
+        members: Dict[str, Path],
+    ) -> None:
+        """Extract named model files from a model archive to configured destinations.
+
+        Args:
+            archive_path: ZIP archive containing one or more model files.
+            members: Mapping from archive member names to destination paths.
+
+        Raises:
+            FileNotFoundError: If the archive or a required member is missing.
+            OSError: If a destination cannot be created or written.
+            ValueError: If an archive member is empty.
+            zipfile.BadZipFile: If the archive is invalid.
+        """
+        if not archive_path.is_file():
+            raise FileNotFoundError(f"Model archive not found: '{archive_path}'.")
+
+        with ZipFile(archive_path) as archive:
+            for member_name, destination in members.items():
+                try:
+                    member_info = archive.getinfo(member_name)
+                except KeyError as exc:
+                    raise FileNotFoundError(
+                        f"Required model file '{member_name}' is missing from "
+                        f"'{archive_path}'."
+                    ) from exc
+                if member_info.file_size <= 0:
+                    raise ValueError(
+                        f"Model archive member '{member_name}' is empty."
+                    )
+                if (
+                    destination.is_file()
+                    and destination.stat().st_size == member_info.file_size
+                ):
+                    continue
+
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                temporary_path = destination.with_name(
+                    f".{destination.name}.partial"
+                )
+                try:
+                    with archive.open(member_info) as source, temporary_path.open(
+                        "wb"
+                    ) as target:
+                        shutil.copyfileobj(source, target)
+                    if temporary_path.stat().st_size != member_info.file_size:
+                        raise OSError(
+                            f"Extracted model file '{member_name}' has an unexpected size."
+                        )
+                    temporary_path.replace(destination)
+                finally:
+                    temporary_path.unlink(missing_ok=True)
+
+    @classmethod
     def _resolve_kaggle_dataset_dir(cls) -> Optional[Path]:
         """Resolve or download the configured Kaggle models dataset directory.
 
@@ -96,6 +156,8 @@ class ModelLoader:
             cls._kaggle_dataset_dir = kaggle_input_dir
             return kaggle_input_dir
 
+        if Config.KAGGLE_API_TOKEN:
+            os.environ["KAGGLE_API_TOKEN"] = Config.KAGGLE_API_TOKEN
         if Config.KAGGLE_USERNAME:
             os.environ["KAGGLE_USERNAME"] = Config.KAGGLE_USERNAME
         if Config.KAGGLE_KEY:
@@ -203,7 +265,7 @@ class ModelLoader:
 
     @classmethod
     def _load_manipulation_model(cls) -> None:
-        """Load and warm up the CASIA authentic-vs-manipulated CNN."""
+        """Load and warm up the CASIA + IMD2020 authentic-vs-manipulated CNN v4."""
         name = Config.MANIPULATION_MODEL_NAME
         path_obj = Path(Config.MODEL_PATH_MANIPULATION_CNN)
         cls._registry.pop(name, None)
@@ -211,10 +273,25 @@ class ModelLoader:
 
         if not path_obj.is_file():
             try:
-                kaggle_dir = cls._resolve_kaggle_dataset_dir()
+                if Path(Config.MANIPULATION_MODEL_ARCHIVE).is_file():
+                    cls._extract_archive_members(
+                        Path(Config.MANIPULATION_MODEL_ARCHIVE),
+                        {
+                            Config.MANIPULATION_MODEL_ARCHIVE_MEMBER: path_obj,
+                        },
+                    )
+                if not path_obj.is_file():
+                    kaggle_dir = cls._resolve_kaggle_dataset_dir()
+                else:
+                    kaggle_dir = None
             except RuntimeError as exc:
                 logger.error("%s", exc)
                 cls._load_errors[name] = str(exc)
+                return
+            except (BadZipFile, OSError, ValueError, KeyError) as exc:
+                message = f"Could not restore the CNN v4 checkpoint: {exc}"
+                logger.error("%s", message)
+                cls._load_errors[name] = message
                 return
 
             if kaggle_dir is not None:
@@ -225,6 +302,27 @@ class ModelLoader:
                     matched = next(kaggle_dir.rglob(Config.KAGGLE_CNN_FILENAME), None)
                     if matched is not None and matched.is_file():
                         path_obj = matched
+                    else:
+                        archive_candidate = next(
+                            kaggle_dir.rglob(Config.KAGGLE_CNN_ARCHIVE_FILENAME),
+                            None,
+                        )
+                        if archive_candidate is not None and archive_candidate.is_file():
+                            try:
+                                cls._extract_archive_members(
+                                    archive_candidate,
+                                    {
+                                        Config.MANIPULATION_MODEL_ARCHIVE_MEMBER: (
+                                            Config.MODEL_PATH_MANIPULATION_CNN
+                                        ),
+                                    },
+                                )
+                                path_obj = Path(Config.MODEL_PATH_MANIPULATION_CNN)
+                            except (BadZipFile, OSError, ValueError, KeyError) as exc:
+                                message = f"Could not restore the CNN v4 checkpoint: {exc}"
+                                logger.error("%s", message)
+                                cls._load_errors[name] = message
+                                return
 
         if not path_obj.is_file():
             message = (
@@ -245,7 +343,7 @@ class ModelLoader:
 
         try:
             logger.info("Loading '%s' weights from %s...", name, path_obj)
-            model = tf.keras.models.load_model(str(path_obj))
+            model = tf.keras.models.load_model(str(path_obj), compile=False)
             warmup_input = tf.zeros(
                 (1, *Config.MANIPULATION_INPUT_SHAPE),
                 dtype=tf.float32,
@@ -262,7 +360,7 @@ class ModelLoader:
 
     @classmethod
     def _load_huggingface_model(cls) -> None:
-        """Load the local fine-tuned Hugging Face ViT and its matching processor."""
+        """Load the fine-tuned Hugging Face ViT v9 and its matching processor."""
         name = Config.HUGGINGFACE_MODEL_NAME
         cls._registry.pop(name, None)
         cls._load_errors.pop(name, None)
@@ -282,9 +380,47 @@ class ModelLoader:
             return
 
         try:
-            if Config.HUGGINGFACE_FINETUNED_MODEL_ID:
+            model_path = Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR)
+            if not cls._has_huggingface_weights(model_path):
+                local_archive = Path(Config.HUGGINGFACE_FINETUNED_MODEL_ARCHIVE)
+                if local_archive.is_file():
+                    cls._extract_huggingface_archive(local_archive, model_path)
+
+            if not cls._has_huggingface_weights(model_path):
+                kaggle_dir = cls._resolve_kaggle_dataset_dir()
+                if kaggle_dir is not None:
+                    subdir_candidate = kaggle_dir / Config.KAGGLE_VIT_SUBDIR
+                    if cls._has_huggingface_weights(subdir_candidate):
+                        model_path = subdir_candidate
+                    elif cls._has_huggingface_weights(kaggle_dir):
+                        model_path = kaggle_dir
+                    else:
+                        weights_file = next(
+                            kaggle_dir.rglob("model.safetensors"), None
+                        )
+                        if weights_file is not None:
+                            model_path = weights_file.parent
+                        else:
+                            archive_candidate = next(
+                                kaggle_dir.rglob(Config.KAGGLE_VIT_ARCHIVE_FILENAME),
+                                None,
+                            )
+                            if archive_candidate is not None and archive_candidate.is_file():
+                                cls._extract_huggingface_archive(
+                                    archive_candidate,
+                                    Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR),
+                                )
+                                model_path = Path(
+                                    Config.HUGGINGFACE_FINETUNED_MODEL_DIR
+                                )
+
+            if cls._has_huggingface_weights(model_path):
+                model_source = str(model_path)
+                load_options: dict[str, Any] = {"local_files_only": True}
+                logger.info("Loading fine-tuned ViT model from %s...", model_path)
+            elif Config.HUGGINGFACE_FINETUNED_MODEL_ID:
                 model_source = Config.HUGGINGFACE_FINETUNED_MODEL_ID
-                load_options: dict[str, Any] = {
+                load_options = {
                     "revision": Config.HUGGINGFACE_FINETUNED_MODEL_REVISION,
                 }
                 if Config.HUGGINGFACE_HUB_TOKEN:
@@ -296,45 +432,11 @@ class ModelLoader:
                     Config.HUGGINGFACE_FINETUNED_MODEL_REVISION,
                 )
             else:
-                model_path = Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR)
-                if not model_path.is_dir():
-                    kaggle_dir = cls._resolve_kaggle_dataset_dir()
-                    if kaggle_dir is not None:
-                        subdir_candidate = kaggle_dir / Config.KAGGLE_VIT_SUBDIR
-                        if subdir_candidate.is_dir():
-                            model_path = subdir_candidate
-                        elif (kaggle_dir / "model.safetensors").is_file() or (
-                            kaggle_dir / "pytorch_model.bin"
-                        ).is_file():
-                            model_path = kaggle_dir
-                        else:
-                            weights_file = next(
-                                kaggle_dir.rglob("model.safetensors"), None
-                            )
-                            if weights_file is not None:
-                                model_path = weights_file.parent
-
-                if not model_path.is_dir():
-                    raise FileNotFoundError(
-                        f"Fine-tuned ViT model directory not found at '{model_path}'. "
-                        "Place the model files locally or set KAGGLE_MODELS_DATASET."
-                    )
-                if not any(
-                    (model_path / filename).is_file()
-                    for filename in (
-                        "model.safetensors",
-                        "model.safetensors.index.json",
-                        "pytorch_model.bin",
-                        "pytorch_model.bin.index.json",
-                    )
-                ):
-                    raise FileNotFoundError(
-                        f"No model weights found in '{model_path}'. Include the "
-                        "fine-tuned model weights or set KAGGLE_MODELS_DATASET."
-                    )
-                model_source = str(model_path)
-                load_options = {"local_files_only": True}
-                logger.info("Loading fine-tuned ViT model from %s...", model_path)
+                raise FileNotFoundError(
+                    f"Fine-tuned ViT model directory not found at '{model_path}'. "
+                    "Place finetuned_vit_v9.zip locally or provide it in the "
+                    "configured Kaggle dataset."
+                )
 
             processor = AutoImageProcessor.from_pretrained(
                 model_source,
@@ -353,11 +455,40 @@ class ModelLoader:
             logger.info("Hugging Face model '%s' loaded on CPU.", name)
         except Exception as exc:  # noqa: BLE001
             message = (
-                f"Failed to load fine-tuned Hugging Face model from "
+                f"Failed to load fine-tuned ViT v9 from "
                 f"'{Config.HUGGINGFACE_FINETUNED_MODEL_DIR}': {exc}"
             )
             logger.error(message)
             cls._load_errors[name] = message
+
+    @staticmethod
+    def _has_huggingface_weights(model_path: Path) -> bool:
+        """Check whether a directory has a supported Hugging Face weight file."""
+        return model_path.is_dir() and any(
+            (model_path / filename).is_file()
+            for filename in (
+                "model.safetensors",
+                "model.safetensors.index.json",
+                "pytorch_model.bin",
+                "pytorch_model.bin.index.json",
+            )
+        )
+
+    @classmethod
+    def _extract_huggingface_archive(
+        cls,
+        archive_path: Path,
+        destination_dir: Path,
+    ) -> None:
+        """Restore the ViT v9 weights, config, and processor files from its ZIP."""
+        required_files = ("config.json", "preprocessor_config.json", "model.safetensors")
+        members = {
+            f"{Config.HUGGINGFACE_FINETUNED_MODEL_ARCHIVE_PREFIX}/{filename}": (
+                destination_dir / filename
+            )
+            for filename in required_files
+        }
+        cls._extract_archive_members(archive_path, members)
 
     @classmethod
     def get_model(cls, name: str) -> Optional[Any]:

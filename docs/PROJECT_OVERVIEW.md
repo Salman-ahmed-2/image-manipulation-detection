@@ -45,7 +45,7 @@ prototype is legacy code and is not the supported UI or launch path.
 | Streamlit interface | `streamlit_app.py`, `theme.html`, `styles.css` | Upload, progress, results, provenance, ELA, report download |
 | Configuration | `config.py` | Model paths, labels, thresholds, file limits, and notices |
 | Inference services | `src/services/` | Validation, prediction orchestration, ELA and report generation |
-| Models | `src/models/` | Fine-tuned ViT and CASIA + IMD2020 CNN loading and prediction |
+| Models | `src/models/` | Fine-tuned ViT v9 and CASIA + IMD2020 CNN v4 loading and prediction |
 | Data and training | `src/data/`, `src/training/`, `scripts/`, `notebooks/` | Dataset processing, training, and evaluation workflows |
 | Tests | `tests/` | Unit and integration coverage for core services and the app |
 
@@ -65,9 +65,10 @@ repository secrets before analyzing images.
 ## Evaluation and delivery
 
 Evaluation results must identify the exact model checkpoint and held-out test split.
-The v7 ViT results are reported separately from the earlier CASIA-only CNN and legacy
-MobileNet results. The active CASIA + IMD2020 v3 checkpoint has no evaluation result in
-this repository that should be represented as its own measured accuracy.
+The active v9 and v4 checkpoint metrics are summarized in
+[`EVALUATION_REPORT.md`](../EVALUATION_REPORT.md). The archive metrics do not include
+test manifests or full run metadata, so dataset composition and source-group separation
+cannot be independently verified from those archives.
 
 The course demo requires a working Streamlit app and a Streamlit Community Cloud URL.
 The URL is intentionally omitted until deployment is completed and verified.

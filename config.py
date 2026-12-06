@@ -239,17 +239,32 @@ class Config:
     )
     HUGGINGFACE_HUB_TOKEN: Optional[str] = os.getenv("HF_TOKEN") or None
     HUGGINGFACE_FINETUNED_MODEL_DIR: Path = (
-        ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v7" / "huggingface_vit"
+        ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v9" / "huggingface_vit"
+    )
+    HUGGINGFACE_FINETUNED_MODEL_ARCHIVE: Path = (
+        ARTIFACTS_DIR / "datasets" / "finetuned_vit_v9.zip"
+    )
+    HUGGINGFACE_FINETUNED_MODEL_ARCHIVE_PREFIX: str = (
+        "ai_vs_real_artifact_v9/huggingface_vit"
     )
     # Kaggle Model Dataset configuration (hosts both ViT and CASIA CNN)
     KAGGLE_MODELS_DATASET: Optional[str] = (
         os.getenv("KAGGLE_MODELS_DATASET") or None
     )
+    KAGGLE_API_TOKEN: Optional[str] = os.getenv("KAGGLE_API_TOKEN") or None
     KAGGLE_USERNAME: Optional[str] = os.getenv("KAGGLE_USERNAME") or None
     KAGGLE_KEY: Optional[str] = os.getenv("KAGGLE_KEY") or None
-    KAGGLE_VIT_SUBDIR: str = os.getenv("KAGGLE_VIT_SUBDIR", "huggingface_vit")
+    KAGGLE_VIT_SUBDIR: str = os.getenv(
+        "KAGGLE_VIT_SUBDIR", "ai_vs_real_artifact_v9/huggingface_vit"
+    )
+    KAGGLE_VIT_ARCHIVE_FILENAME: str = os.getenv(
+        "KAGGLE_VIT_ARCHIVE_FILENAME", "finetuned_vit_v9.zip"
+    )
     KAGGLE_CNN_FILENAME: str = os.getenv(
-        "KAGGLE_CNN_FILENAME", "casia_manipulation_cnn_v3.keras"
+        "KAGGLE_CNN_FILENAME", "casia_manipulation_cnn_v4.keras"
+    )
+    KAGGLE_CNN_ARCHIVE_FILENAME: str = os.getenv(
+        "KAGGLE_CNN_ARCHIVE_FILENAME", "finetuned_cnn_v4.zip"
     )
     CIFAKE_SUPPORTED_MODELS: tuple[str, ...] = (
         CIFAKE_MODEL_NAME,
@@ -274,12 +289,12 @@ class Config:
     CIFAKE_NORMALIZATION_MODE: str = "standard"
     HUGGINGFACE_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
     HUGGINGFACE_TARGET_SIZE: Tuple[int, int] = (224, 224)
-    HUGGINGFACE_CLASSIFICATION_THRESHOLD: float = 0.5
+    HUGGINGFACE_CLASSIFICATION_THRESHOLD: float = 0.65
     HUGGINGFACE_LIMITATION_NOTICE: str = (
-        "With the app's 0.50 decision threshold, this ViT scored 74.35% accuracy on "
-        "10,000 held-out ArtiFact images from six source groups. The validation-selected "
-        "0.9844 threshold scored 74.99% on that test split. These dataset-specific results "
-        "do not establish performance on arbitrary images or unseen sources."
+        "The ViT v9 scored 94.26% accuracy and 0.9864 ROC-AUC at its 0.65 threshold on "
+        "8,993 test images. Its archive does not include a test manifest, so the split "
+        "composition cannot be independently verified. These results do not establish "
+        "performance on arbitrary images or unseen sources."
     )
     CIFAKE_CLASS_LABELS: dict[int, str] = {
         0: "Real photo",
@@ -287,9 +302,16 @@ class Config:
     }
     CLASSIFICATION_THRESHOLD: float = 0.5
     MANIPULATION_MODEL_NAME: str = "casia_cnn"
-    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn_v3"
+    MANIPULATION_MODEL_DIR: Path = ARTIFACTS_DIR / "manipulation" / "casia_cnn_v4"
+    MANIPULATION_MODEL_ARCHIVE: Path = (
+        ARTIFACTS_DIR / "datasets" / "finetuned_cnn_v4.zip"
+    )
+    MANIPULATION_MODEL_ARCHIVE_MEMBER: str = (
+        "finetuned_vit_v9_and_cnn_v4/casia_cnn_v4/"
+        "casia_manipulation_cnn_v4.keras"
+    )
     MODEL_PATH_MANIPULATION_CNN: Path = (
-        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_v3.keras"
+        MANIPULATION_MODEL_DIR / "casia_manipulation_cnn_v4.keras"
     )
     MODEL_PATH_MANIPULATION_CNN_V2: Path = (
         MANIPULATION_MODEL_DIR.parent
@@ -299,17 +321,17 @@ class Config:
     MANIPULATION_INPUT_SHAPE: Tuple[int, int, int] = (224, 224, 3)
     MANIPULATION_TARGET_SIZE: Tuple[int, int] = (224, 224)
     MANIPULATION_NORMALIZATION_MODE: str = "standard"
-    MANIPULATION_CLASSIFICATION_THRESHOLD: float = 0.5
+    MANIPULATION_CLASSIFICATION_THRESHOLD: float = 0.31
     MANIPULATION_CLASS_LABELS: dict[int, str] = {
         0: "Authentic",
         1: "Manipulated",
     }
     MANIPULATION_LIMITATION_NOTICE: str = (
-        "This CNN (v3) was trained on CASIA and fine-tuned on IMD2020. The base "
-        "CASIA CNN achieved 62.5% accuracy on the held-out CASIA v2 test split; "
-        "the v3 fine-tune has not established performance on arbitrary real-world "
-        "images and must not be treated as a definitive detector. "
-        "Performance on arbitrary real-world images is unknown. Its output "
+        "The CASIA + IMD2020 CNN v4 scored 61.90% accuracy and 0.6795 ROC-AUC at "
+        "its 0.31 threshold on a saved 1,399-image test split. Its precision was "
+        "31.81%, so positive predictions require caution. Performance on arbitrary "
+        "real-world images is unknown, and the archive does not include a test manifest. "
+        "Its output "
         "is an investigative aid, not definitive proof of manipulation."
     )
     BOTH_MODELS_NAME: str = "both_models"
@@ -341,7 +363,8 @@ class Config:
     }
     MODEL_DISPLAY_NAMES: dict[str, str] = {
         **CIFAKE_MODEL_DISPLAY_NAMES,
-        MANIPULATION_MODEL_NAME: "CASIA + IMD2020 Custom CNN (v3)",
+        HUGGINGFACE_MODEL_NAME: "Fine-tuned Hugging Face ViT (v9)",
+        MANIPULATION_MODEL_NAME: "CASIA + IMD2020 Custom CNN (v4)",
         BOTH_MODELS_NAME: "Both Models (ViT + CNN)",
     }
     MODEL_PREPROCESSING: dict[str, str] = {

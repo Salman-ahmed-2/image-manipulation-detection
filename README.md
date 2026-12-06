@@ -8,7 +8,7 @@
 
 The supported user-facing application is **Streamlit** (`streamlit_app.py`). It offers two separate image-classification tasks: an ArtiFact-fine-tuned ViT for **real vs. AI-generated** images and a CASIA + IMD2020 CNN for **authentic vs. manipulated** images. These are different tasks and their scores are not directly comparable. The older Flask routes and templates remain in the repository for legacy API work; they are not the application launch path.
 
-> **Limitation Notice:** The ViT v7 scored 74.35% at the app's 0.50 threshold and 74.99% at a validation-selected 0.9844 threshold on its 10,000-image held-out ArtiFact test set. The 62.50% CASIA result belongs to an earlier CASIA-only CNN checkpoint; it is not an evaluation of the active CASIA + IMD2020 CNN v3. Neither result establishes performance on arbitrary real-world images.
+> **Limitation Notice:** The active ViT v9 scored 94.26% accuracy (ROC-AUC 0.9864) at threshold 0.65 on its 8,993-image test set. The active CASIA + IMD2020 CNN v4 scored 61.90% accuracy (ROC-AUC 0.6795) at threshold 0.31 on its 1,399-image test set; precision was 31.81%. These dataset-specific scores do not establish performance on arbitrary real-world images.
 
 ---
 
@@ -43,14 +43,13 @@ The supported user-facing application is **Streamlit** (`streamlit_app.py`). It 
 
 ### Streamlit Community Cloud model setup
 
-The large model weights are not included in Git. The app can download both checkpoints
-from a Kaggle dataset at startup. Arrange the dataset files like this:
+The model weights are large and are not included in Git. Local runs load the two archives
+from `artifacts/datasets/`; the app extracts the required checkpoint files on first use.
+For Streamlit Community Cloud, upload the same archives to one Kaggle dataset:
 
 ```text
-huggingface_vit/config.json
-huggingface_vit/preprocessor_config.json
-huggingface_vit/model.safetensors
-casia_manipulation_cnn_v3.keras
+finetuned_vit_v9.zip
+finetuned_cnn_v4.zip
 ```
 
 Create a Kaggle dataset containing those files. In Streamlit Community Cloud, set the
@@ -63,14 +62,15 @@ repository's main file to `streamlit_app.py`, then add these values under **App 
    KAGGLE_KEY = "your-kaggle-api-key"
    ```
 
-Keep Kaggle credentials in Streamlit secrets; never commit them. The defaults expect
-the ViT directory name `huggingface_vit` and the CNN filename shown above. Override
-`KAGGLE_VIT_SUBDIR` or `KAGGLE_CNN_FILENAME` only if your dataset uses different names.
+Keep Kaggle credentials in Streamlit secrets; never commit them. The app extracts the
+ViT v9 and CNN v4 checkpoints from these archives automatically. If you instead publish
+the already-extracted files, set `KAGGLE_VIT_SUBDIR` and `KAGGLE_CNN_FILENAME` to match
+your dataset layout.
 Alternatively, the ViT can be loaded from a Hugging Face model repository by setting
 `HUGGINGFACE_FINETUNED_MODEL_ID` and `HUGGINGFACE_FINETUNED_MODEL_REVISION`; the CNN
 still needs its local or Kaggle dataset checkpoint.
 
-Without remote model settings, local runs use `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/` and the CASIA v3 path listed below. Add the public app URL to this section after deployment; no deployment URL is recorded in this repository yet.
+Without remote model settings, local runs use `artifacts/datasets/finetuned_vit_v9.zip` and `artifacts/datasets/finetuned_cnn_v4.zip`. Add the public app URL here after deployment; no deployment URL is recorded in this repository yet.
 
 ### Prerequisites
 
@@ -105,27 +105,19 @@ The app opens at the local URL printed by Streamlit (usually `http://localhost:8
 
 ### Local model files
 
-The ViT v7 weights are not tracked by Git. Restore the supplied checkpoint to
-`artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`, or configure the Hugging Face
-secrets above. Restore `casia_manipulation_cnn_v3.keras` from
-`artifacts/datasets/casia_cnn_v3.zip` to
-`artifacts/manipulation/casia_cnn_v3/casia_manipulation_cnn_v3.keras` to enable the
-manipulation classifier. If a model file is absent, that classifier is unavailable.
+The active ViT v9 and CNN v4 archives are `artifacts/datasets/finetuned_vit_v9.zip` and
+`artifacts/datasets/finetuned_cnn_v4.zip`. The app extracts each checkpoint to its
+configured model directory when selected. If an archive or valid checkpoint is absent,
+that classifier is reported as unavailable.
 
-### Install the supplied model archives
-
-When the archives are available locally, restore them to the configured model paths:
-
-```bash
-unzip -o artifacts/cifake/ai_vs_real_vit_artifact_v7.zip \
-  -d artifacts/cifake/ai_vs_real_artifact_v7
-unzip -o artifacts/datasets/casia_cnn_v3.zip -d artifacts/manipulation
-```
+The configured archives are extracted automatically into the active model directories
+when selected. Keep the original archives under `artifacts/datasets/` so they can be
+restored if the extracted checkpoints are removed.
 
 The Streamlit uploader offers the ViT and CASIA CNN as separate classifier choices. Select
 **Both Models** to run both tasks on the same image. The ViT weights are large and these
-local model archives are not Git deliverables; configure the Hugging Face model repository
-for a cloud deployment.
+local model archives are not Git deliverables. For cloud deployment, place both archives
+in the configured Kaggle dataset or configure a Hugging Face repository for the ViT.
 
 ## Metadata-First Provenance Checks
 
@@ -165,7 +157,7 @@ Review ArtiFact's source-specific upstream terms: Kaggle labels its license “O
 (specified in description),” and the combined dataset must not be assumed to have a single
 permissive license. The ViT checkpoint, history, metrics, and manifests are saved under
 `My Drive/ai_vs_real_vit_artifact_outputs_v6/`; the notebook exports a ViT-only ZIP there
-and offers a download. It never overwrites the v3 checkpoint and never trains the CNN.
+and offers a download. It does not overwrite the active v4 checkpoint or train the CNN.
 A source-separated score is not a promise of 90% accuracy or proof of generalization to
 unseen generators or real-world images.
 

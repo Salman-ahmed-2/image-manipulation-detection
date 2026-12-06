@@ -4,6 +4,9 @@
 **Environment:** project `.venv`, Python 3.14.4  
 **Command:** `.venv/bin/pytest tests/ -q --cov=src --cov-report=term-missing`
 
+This run predates integration of the ViT v9 and CNN v4 ZIP archives. The latest model
+archive extraction and loading changes have not been covered by a subsequent test run.
+
 ## Result
 
 - **199 tests passed** in 47.50 seconds.

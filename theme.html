@@ -743,7 +743,7 @@
         </h1>
 
         <p class="reveal-el max-w-xl text-sm sm:text-base text-[#7B6670] leading-relaxed mt-6" style="--d: 0.48s;">
-          A privacy-first digital image forensics lab combining fine-tuned <strong class="text-[#2B1822]">ViT (v7)</strong>, <strong class="text-[#2B1822]">CASIA + IMD2020 CNN (v3)</strong>, C2PA Content Credentials, and Error Level Analysis before you trust or publish media.
+          A privacy-first digital image forensics lab combining fine-tuned <strong class="text-[#2B1822]">ViT (v9)</strong>, <strong class="text-[#2B1822]">CASIA + IMD2020 CNN (v4)</strong>, C2PA Content Credentials, and Error Level Analysis before you trust or publish media.
         </p>
 
         <!-- Primary & Secondary Hero CTAs -->
@@ -760,23 +760,23 @@
         <!-- Parallax Depth Telemetry Metrics Strip -->
         <div id="heroStatsStrip" class="reveal-el grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-8 mt-12 w-full max-w-3xl bg-white/80 backdrop-blur-md border border-[#F3D9E2] rounded-2xl p-5 shadow-sm" style="--d: 0.7s;">
           <div class="text-left">
-            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">ViT v7 Accuracy · n=10,000</div>
-            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="74.35" data-decimals="2" data-suffix="%">74.35%</div>
-            <div class="font-mono text-[10px] text-[#E8457C]">Threshold τ = 0.50</div>
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">ViT v9 accuracy · n=8,993</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="94.26" data-decimals="2" data-suffix="%">94.26%</div>
+            <div class="font-mono text-[10px] text-[#E8457C]">Decision threshold τ = 0.65</div>
           </div>
           <div class="text-left">
             <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">ViT ROC-AUC</div>
-            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#E8457C] mt-1 count-metric" data-target="0.8182" data-decimals="4">0.8182</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#E8457C] mt-1 count-metric" data-target="0.9864" data-decimals="4">0.9864</div>
             <div class="font-mono text-[10px] text-[#7B6670]">Held-out ROC-AUC</div>
           </div>
           <div class="text-left">
-            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">CNN v3 held-out accuracy</div>
-            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1">Not measured</div>
-            <div class="font-mono text-[10px] text-[#7B6670]">No v3 held-out evaluation in repository</div>
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">CNN v4 accuracy · n=1,399</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="61.90" data-decimals="2" data-suffix="%">61.90%</div>
+            <div class="font-mono text-[10px] text-[#7B6670]">Low precision (31.81%) · interpret cautiously</div>
           </div>
           <div class="text-left">
-            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">CNN v3 held-out ROC-AUC</div>
-            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1">Not measured</div>
+            <div class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#7B6670]">CNN v4 ROC-AUC</div>
+            <div class="font-mono font-semibold text-xl sm:text-2xl text-[#2B1822] mt-1 count-metric" data-target="0.6795" data-decimals="4">0.6795</div>
             <div class="font-mono text-[10px] text-[#23533D]">CASIA + IMD2020</div>
           </div>
         </div>
@@ -837,18 +837,18 @@
 
                 <button type="button" data-mode="vit" class="mode-card w-full text-left p-3.5 rounded-2xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] transition-all">
                   <div class="flex items-center justify-between">
-                    <span class="font-display font-bold text-sm text-[#2B1822]">Fine-tuned Hugging Face ViT (v7)</span>
-                    <span class="font-mono text-[11px] text-[#7B6670]">τ = 0.50</span>
+                    <span class="font-display font-bold text-sm text-[#2B1822]">Fine-tuned Hugging Face ViT (v9)</span>
+                    <span class="font-mono text-[11px] text-[#7B6670]">τ = 0.65</span>
                   </div>
-                  <p class="text-xs text-[#7B6670] mt-1">Real photo vs. AI-generated · <strong class="text-[#2B1822]">74.35% acc</strong> · 0.8182 ROC-AUC</p>
+                  <p class="text-xs text-[#7B6670] mt-1">Real photo vs. AI-generated · <strong class="text-[#2B1822]">94.26% acc</strong> · 0.9864 ROC-AUC</p>
                 </button>
 
                 <button type="button" data-mode="cnn" class="mode-card w-full text-left p-3.5 rounded-2xl border border-[#F3D9E2] bg-white hover:bg-[#FFF8FA] transition-all">
                   <div class="flex items-center justify-between">
-                    <span class="font-display font-bold text-sm text-[#2B1822]">CASIA + IMD2020 Custom CNN (v3)</span>
-                    <span class="font-mono text-[11px] text-[#7B6670]">τ = 0.50</span>
+                    <span class="font-display font-bold text-sm text-[#2B1822]">CASIA + IMD2020 Custom CNN (v4)</span>
+                    <span class="font-mono text-[11px] text-[#7B6670]">τ = 0.31</span>
                   </div>
-                  <p class="text-xs text-[#7B6670] mt-1">Authentic vs. Manipulated · No held-out v3 evaluation is available.</p>
+                  <p class="text-xs text-[#7B6670] mt-1">Authentic vs. Manipulated · 61.90% test accuracy · 31.81% precision</p>
                 </button>
               </div>
             </div>
@@ -977,7 +977,7 @@
                       </span>
                     </div>
                     <h3 id="verdictSummaryTitle" class="font-display font-extrabold text-xl text-[#2B1822] mt-2">
-                      Synthetic diffusion origin flagged by ViT (v7)
+                      Synthetic diffusion origin flagged by ViT (v9)
                     </h3>
                   </div>
 
@@ -1002,12 +1002,12 @@
                   </div>
 
                   <div class="sm:col-span-7 space-y-3.5">
-                    <!-- ViT v7 Bar -->
+                    <!-- ViT v9 Bar -->
                     <div id="vitScoreCard" class="p-4 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
                       <div class="flex items-center justify-between">
                         <div>
-                          <div class="font-display font-bold text-sm text-[#2B1822]">Fine-tuned ViT (v7)</div>
-                          <div class="font-mono text-[10px] text-[#7B6670]">AI Origin · Threshold τ = 0.50</div>
+                          <div class="font-display font-bold text-sm text-[#2B1822]">Fine-tuned ViT (v9)</div>
+                          <div class="font-mono text-[10px] text-[#7B6670]">AI Origin · Decision threshold τ = 0.65</div>
                         </div>
                         <span id="vitScorePill" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#FBE3EC] text-[#9E1C49] font-semibold">
                           AI · 0.964
@@ -1015,16 +1015,16 @@
                       </div>
                       <div class="relative h-2.5 rounded-full bg-[#FFEFF4]">
                         <div id="vitScoreBar" class="h-full rounded-full bg-gradient-to-r from-[#F59BB9] to-[#E8457C] transition-all duration-500" style="width: 96.4%;"></div>
-                        <div class="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#2B1822]" style="left: 44%;" title="Threshold 0.50"></div>
+                        <div class="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#2B1822]" style="left: 65%;" title="Threshold 0.65"></div>
                       </div>
                     </div>
 
-                    <!-- CNN v3 Bar -->
+                    <!-- CNN v4 Bar -->
                     <div id="cnnScoreCard" class="p-4 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-2">
                       <div class="flex items-center justify-between">
                         <div>
-                          <div class="font-display font-bold text-sm text-[#2B1822]">CASIA + IMD2020 CNN (v3)</div>
-                          <div class="font-mono text-[10px] text-[#7B6670]">Manipulation · Threshold τ = 0.50</div>
+                          <div class="font-display font-bold text-sm text-[#2B1822]">CASIA + IMD2020 CNN (v4)</div>
+                          <div class="font-mono text-[10px] text-[#7B6670]">Manipulation · Threshold τ = 0.31</div>
                         </div>
                         <span id="cnnScorePill" class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-[#E6F2EB] text-[#23533D] font-semibold">
                           Authentic · 0.190
@@ -1032,7 +1032,7 @@
                       </div>
                       <div class="relative h-2.5 rounded-full bg-[#FFEFF4]">
                         <div id="cnnScoreBar" class="h-full rounded-full bg-[#23533D] transition-all duration-500" style="width: 19%;"></div>
-                        <div class="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#2B1822]" style="left: 53%;" title="Threshold 0.50"></div>
+                        <div class="absolute -top-1.5 -bottom-1.5 w-0.5 bg-[#2B1822]" style="left: 31%;" title="Threshold 0.31"></div>
                       </div>
                     </div>
                   </div>
@@ -1144,12 +1144,12 @@
           <div>
             <div class="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E8457C] font-semibold">04 / Evaluation &amp; Plots · Scroll-Scrubbed Telemetry</div>
             <h2 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-[#2B1822] mt-1">
-              Held-Out Evaluation · ViT v7
+              Held-Out Evaluation · ViT v9
             </h2>
           </div>
           <div class="flex items-center gap-4 font-mono text-xs">
-            <span class="inline-flex items-center gap-1.5 text-[#E8457C] font-semibold"><span class="w-3 h-3 rounded-full bg-[#E8457C]"></span> ViT v7 (AUC 0.8182)</span>
-            <span class="inline-flex items-center gap-1.5 text-[#2B1822] font-semibold"><span class="w-3 h-3 rounded-full bg-[#2B1822]"></span> CNN v3 (not evaluated)</span>
+            <span class="inline-flex items-center gap-1.5 text-[#E8457C] font-semibold"><span class="w-3 h-3 rounded-full bg-[#E8457C]"></span> ViT v9 (AUC 0.9864)</span>
+            <span class="inline-flex items-center gap-1.5 text-[#2B1822] font-semibold"><span class="w-3 h-3 rounded-full bg-[#2B1822]"></span> CNN v4 (AUC 0.6795)</span>
           </div>
         </div>
 
@@ -1169,40 +1169,40 @@
               </g>
               <line x1="32" y1="172" x2="304" y2="16" stroke="#7B6670" stroke-opacity="0.35" stroke-dasharray="4 4" />
 
-              <!-- CNN v3 Path -->
+              <!-- CNN v4 Path -->
               <path id="rocCnnPath" d="M32,172 Q56,82 112,56 T304,16" fill="none" stroke="#2B1822" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="360" stroke-dashoffset="360" />
-              <!-- ViT v7 Path -->
+              <!-- ViT v9 Path -->
               <path id="rocVitPath" d="M32,172 C34,54 40,22 64,18 C100,16 200,16 304,16" fill="none" stroke="#E8457C" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="410" stroke-dashoffset="410" />
 
               <circle cx="48" cy="24" r="4.5" fill="#E8457C" />
-              <text x="58" y="34" font-family="JetBrains Mono" font-size="9.5" fill="#E8457C" font-weight="600">ViT τ=0.50</text>
+              <text x="58" y="34" font-family="JetBrains Mono" font-size="9.5" fill="#E8457C" font-weight="600">ViT τ=0.65</text>
               <circle cx="84" cy="68" r="4" fill="#2B1822" />
-              <text x="94" y="74" font-family="JetBrains Mono" font-size="9.5" fill="#2B1822">CNN v3 not evaluated</text>
+              <text x="94" y="74" font-family="JetBrains Mono" font-size="9.5" fill="#2B1822">CNN v4 τ=0.31</text>
             </svg>
           </div>
 
-          <!-- Card 2: ViT v7 Confusion Matrix -->
+          <!-- Card 2: ViT v9 Confusion Matrix -->
           <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] space-y-3">
             <div class="flex items-center justify-between">
-              <span class="font-display font-bold text-sm text-[#2B1822]">Confusion Matrix · ViT v7 @ 0.50</span>
-              <span class="font-mono text-[10px] text-[#23533D] font-semibold">74.35% Acc</span>
+              <span class="font-display font-bold text-sm text-[#2B1822]">Confusion Matrix · ViT v9 @ 0.65</span>
+              <span class="font-mono text-[10px] text-[#23533D] font-semibold">94.26% Acc</span>
             </div>
             <div class="grid grid-cols-2 gap-2.5 font-mono text-xs pt-1">
               <div class="p-3.5 rounded-xl bg-[#E6F2EB] text-[#23533D] text-center">
                 <div class="text-[10px] uppercase opacity-80">True Real</div>
-                <div class="text-xl font-bold mt-0.5">3,227</div>
+                <div class="text-xl font-bold mt-0.5">4,290</div>
               </div>
               <div class="p-3.5 rounded-xl bg-white border border-[#F3D9E2] text-[#7B6670] text-center">
                 <div class="text-[10px] uppercase">False AI</div>
-                <div class="text-xl font-bold text-[#2B1822] mt-0.5">1,773</div>
+                <div class="text-xl font-bold text-[#2B1822] mt-0.5">208</div>
               </div>
               <div class="p-3.5 rounded-xl bg-white border border-[#F3D9E2] text-[#7B6670] text-center">
                 <div class="text-[10px] uppercase">False Real</div>
-                <div class="text-xl font-bold text-[#2B1822] mt-0.5">792</div>
+                <div class="text-xl font-bold text-[#2B1822] mt-0.5">308</div>
               </div>
               <div class="p-3.5 rounded-xl bg-[#FBE3EC] text-[#9E1C49] text-center">
                 <div class="text-[10px] uppercase opacity-80">True AI</div>
-                <div class="text-xl font-bold mt-0.5">4,208</div>
+                <div class="text-xl font-bold mt-0.5">4,187</div>
               </div>
             </div>
           </div>
@@ -1210,14 +1210,14 @@
           <!-- Card 3: Version-matched held-out metrics -->
           <div class="p-5 rounded-2xl bg-[#FFF8FA] border border-[#F3D9E2] flex flex-col justify-between">
             <div class="flex items-center justify-between">
-              <span class="font-display font-bold text-sm text-[#2B1822]">ViT v7 held-out metrics</span>
-              <span class="font-mono text-[10px] text-[#7B6670]">n = 10,000 · CNN v3 not evaluated</span>
+              <span class="font-display font-bold text-sm text-[#2B1822]">Active checkpoint test metrics</span>
+              <span class="font-mono text-[10px] text-[#7B6670]">ViT n = 8,993 · CNN n = 1,399</span>
             </div>
             <div class="space-y-3 pt-4 font-mono text-xs text-[#7B6670]">
-              <p>Accuracy at app threshold 0.50: <strong class="text-[#2B1822]">74.35%</strong></p>
-              <p>ROC-AUC: <strong class="text-[#2B1822]">0.8182</strong></p>
-              <p>Validation-selected threshold 0.9844: <strong class="text-[#2B1822]">74.99% accuracy</strong></p>
-              <p class="text-[#9E1C49]">CNN v3 held-out metrics are unavailable.</p>
+              <p>ViT accuracy at 0.65: <strong class="text-[#2B1822]">94.26%</strong></p>
+              <p>ViT ROC-AUC: <strong class="text-[#2B1822]">0.9864</strong></p>
+              <p>CNN v4 at 0.31: <strong class="text-[#2B1822]">61.90% accuracy · 0.6795 AUC</strong></p>
+              <p class="text-[#9E1C49]">CNN v4 precision is 31.81%; interpret positive predictions carefully.</p>
             </div>
           </div>
         </div>
@@ -1243,7 +1243,7 @@
             <span class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-[#FFEFF4] text-[#E8457C] font-semibold">detection_service.py</span>
             <h3 class="font-display font-bold text-base text-[#2B1822] pt-1">Dual-Architecture Inference</h3>
             <p class="text-xs text-[#7B6670] leading-relaxed">
-              Combines PyTorch/Transformers <code class="font-mono text-[#2B1822]">ViT (v7)</code> for global diffusion spectral anomalies with TensorFlow/Keras <code class="font-mono text-[#2B1822]">CNN (v3)</code> for localized CASIA/IMD2020 splicing.
+              Combines PyTorch/Transformers <code class="font-mono text-[#2B1822]">ViT (v9)</code> for global diffusion spectral anomalies with TensorFlow/Keras <code class="font-mono text-[#2B1822]">CNN (v4)</code> for localized CASIA/IMD2020 splicing.
             </p>
           </div>
 
@@ -1293,7 +1293,7 @@
         latency: 114,
         c2paSigned: false,
         c2paBadge: 'No Camera C2PA Signature',
-        headline: 'Synthetic diffusion origin flagged by ViT (v7)',
+        headline: 'Synthetic diffusion origin flagged by ViT (v9)',
         provenance: [
           { label: 'C2PA Content Credentials', val: 'Absent from JUMBF stream', tone: 'bad' },
           { label: 'PNG tEXt · Software', val: 'Midjourney v6 · Upscale 2x', tone: 'bad' },
@@ -1323,7 +1323,7 @@
         latency: 129,
         c2paSigned: false,
         c2paBadge: 'Metadata Stripped · Splice Flagged',
-        headline: 'Localized splicing & double-JPEG anomaly flagged by CNN (v3)',
+        headline: 'Localized splicing & double-JPEG anomaly flagged by CNN (v4)',
         provenance: [
           { label: 'C2PA Content Credentials', val: 'Stripped / Invalid signature chain', tone: 'bad' },
           { label: 'XMP CreatorTool', val: 'Adobe Photoshop 25.9 (Composite)', tone: 'bad' },
@@ -1343,7 +1343,7 @@
           { label: 'PNG tEXt · Parameters', val: 'Steps: 32, Sampler: DPM++ 2M Karras', tone: 'bad' },
           { label: 'Model Checkpoint', val: 'sd_xl_base_1.0.safetensors', tone: 'bad' },
           { label: 'C2PA Content Credentials', val: 'Not signed', tone: 'neutral' },
-          { label: 'CNN-v3 Tamper Score', val: '0.245 (No post-render splice)', tone: 'ok' },
+          { label: 'CNN-v4 Tamper Score', val: '0.245 (No post-render splice)', tone: 'ok' },
         ]
       }
     };
@@ -1820,22 +1820,22 @@
 
       const vitScore = customImageObj ? 0.812 : spec.vitScore;
       const cnnScore = customImageObj ? 0.274 : spec.cnnScore;
-      const vitFake = vitScore >= 0.50;
-      const cnnFake = cnnScore >= 0.50;
+      const vitFake = vitScore >= 0.65;
+      const cnnFake = cnnScore >= 0.31;
 
       let primaryScore, isFake, titleText;
       if (activeMode === 'vit') {
         primaryScore = vitScore;
         isFake = vitFake;
-        titleText = isFake ? 'Synthetic AI origin flagged by ViT (v7)' : 'Predicted real photo by ViT (v7)';
+        titleText = isFake ? 'Synthetic AI origin flagged by ViT (v9)' : 'Predicted real photo by ViT (v9)';
       } else if (activeMode === 'cnn') {
         primaryScore = cnnScore;
         isFake = cnnFake;
-        titleText = isFake ? 'Pixel tampering / splice flagged by CNN (v3)' : 'Predicted authentic by CNN (v3)';
+        titleText = isFake ? 'Pixel tampering / splice flagged by CNN (v4)' : 'Predicted authentic by CNN (v4)';
       } else {
         primaryScore = Math.max(vitScore, cnnScore);
         isFake = vitFake || cnnFake;
-        titleText = customImageObj ? 'Custom upload screened across ViT (v7) & CNN (v3)' : spec.headline;
+        titleText = customImageObj ? 'Custom upload screened across ViT (v9) & CNN (v4)' : spec.headline;
       }
 
       const confPct = isFake ? primaryScore * 100 : (1 - primaryScore) * 100;
@@ -2020,7 +2020,7 @@
         <h1>VeritasLens Forensic Summary Report</h1>
         <p><strong>Session ID:</strong> ${sid} · <strong>Specimen:</strong> ${fname}</p>
         <p><strong>Verdict:</strong> ${verdict} (${conf} confidence)</p>
-        <p><strong>Models:</strong> ViT (v7) [74.35% acc, τ=0.50] + CASIA/IMD2020 CNN (v3) [no held-out evaluation, τ=0.50]</p>
+        <p><strong>Models:</strong> ViT v9 [94.26% acc, τ=0.65] + CASIA/IMD2020 CNN v4 [61.90% acc, τ=0.31]</p>
         <p><em>Investigative-Aid Disclaimer: Error Level Analysis highlights JPEG quantization variance as a visual aid only and is not standalone proof of tampering.</em></p>
         </div></body></html>`;
       const blob = new Blob([reportHtml], { type: 'text/html' });

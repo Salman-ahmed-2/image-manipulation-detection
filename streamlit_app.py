@@ -73,10 +73,13 @@ def initialize_app_resources(model_choice: str) -> bool:
     try:
         for secret_name, config_name in (
             ("KAGGLE_MODELS_DATASET", "KAGGLE_MODELS_DATASET"),
+            ("KAGGLE_API_TOKEN", "KAGGLE_API_TOKEN"),
             ("KAGGLE_USERNAME", "KAGGLE_USERNAME"),
             ("KAGGLE_KEY", "KAGGLE_KEY"),
             ("KAGGLE_VIT_SUBDIR", "KAGGLE_VIT_SUBDIR"),
+            ("KAGGLE_VIT_ARCHIVE_FILENAME", "KAGGLE_VIT_ARCHIVE_FILENAME"),
             ("KAGGLE_CNN_FILENAME", "KAGGLE_CNN_FILENAME"),
+            ("KAGGLE_CNN_ARCHIVE_FILENAME", "KAGGLE_CNN_ARCHIVE_FILENAME"),
             ("HUGGINGFACE_FINETUNED_MODEL_ID", "HUGGINGFACE_FINETUNED_MODEL_ID"),
             ("HUGGINGFACE_FINETUNED_MODEL_REVISION", "HUGGINGFACE_FINETUNED_MODEL_REVISION"),
             ("HF_TOKEN", "HUGGINGFACE_HUB_TOKEN"),
@@ -84,7 +87,7 @@ def initialize_app_resources(model_choice: str) -> bool:
             secret_value = st.secrets.get(secret_name)
             if secret_value:
                 setattr(Config, config_name, str(secret_value))
-                if secret_name in ("KAGGLE_USERNAME", "KAGGLE_KEY"):
+                if secret_name in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY"):
                     os.environ[secret_name] = str(secret_value)
     except StreamlitSecretNotFoundError:
         logger.debug("No Streamlit secrets.toml found; using local Config defaults.")

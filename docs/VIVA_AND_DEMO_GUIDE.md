@@ -32,19 +32,18 @@ Useful code to open during the viva: `streamlit_app.py`,
 
 ## Explain the models
 
-### Fine-tuned ViT v7
+### Fine-tuned ViT v9
 
 - Task: real photo (`0`) versus AI-generated (`1`); the positive score is the model's
   softmax probability for its `FAKE` label.
 - A Vision Transformer divides an image into patches and uses self-attention to model
   relationships across the image. The Hugging Face image processor paired with the
   fine-tuned checkpoint performs the model-specific resizing and normalization.
-- The app's current decision threshold is `0.50`. The saved v7 evaluation also reports
-  the validation-selected threshold `0.9844`; on the same held-out test scores it gives
-  `74.99%` accuracy versus `74.35%` at `0.50`. The app threshold and validation-selected
-  threshold must be described separately.
+- The app's current decision threshold is `0.65`. The archived v9 metrics report
+  `94.26%` accuracy and `0.9864` ROC-AUC on 8,993 test images. The archive does not
+  include a test manifest, so do not claim independently verified source-group separation.
 
-### CASIA + IMD2020 CNN v3
+### CASIA + IMD2020 CNN v4
 
 - Task: authentic (`0`) versus manipulated (`1`); its positive score is the sigmoid
   probability for manipulated.
@@ -52,23 +51,23 @@ Useful code to open during the viva: `streamlit_app.py`,
   and 256 filters, followed by dense layers and a one-unit sigmoid output. Convolutions
   learn local texture patterns; pooling reduces spatial size; dropout and batch
   normalization support training stability and regularization.
-- The active v3 weights are packaged separately. This repository does not contain a
-  held-out evaluation for this exact v3 checkpoint. The older 62.50% CASIA-only result
-  is not a v3 result.
+- The active v4 weights are packaged separately. Its archived metrics report `61.90%`
+  accuracy, `0.6795` ROC-AUC, and only `31.81%` precision at threshold `0.31` on 1,399
+  test images. The low precision means many positive predictions were false positives
+  in that test run. The archive does not include its test manifest.
 
 ## Evaluation facts to remember
 
-- ViT v7 test set: 10,000 ArtiFact images, 5,000 real and 5,000 AI-generated, with
-  source/generator groups separated across train, validation, and test.
-- At the app threshold `0.50`: 74.35% accuracy, 0.8182 ROC-AUC, and
-  `TN / FP / FN / TP = 3,227 / 1,773 / 792 / 4,208`.
-- At the validation-selected threshold `0.9844`: 74.99% accuracy; test data was not used
-  to choose that threshold.
-- On the held-out MetFaces group, 30.91% accuracy at `0.9844` shows a major domain
-  limitation. Do not claim that the score generalizes to arbitrary images.
-- Test evidence: 199 automated tests passed and aggregate `src/` line coverage was 83%
-  in the recorded local run. Most model inference in tests is mocked; these are not
-  real-world accuracy or cloud-deployment tests.
+- ViT v9 at threshold `0.65`: 94.26% accuracy, 0.9864 ROC-AUC, and
+  `TN / FP / FN / TP = 4,290 / 208 / 308 / 4,187` on 8,993 test images.
+- CNN v4 at threshold `0.31`: 61.90% accuracy, 0.6795 ROC-AUC, and
+  `TN / FP / FN / TP = 671 / 418 / 115 / 195` on 1,399 test images.
+- Both archives lack test manifests, so avoid making claims about independent source
+  groups or generalization beyond the reported test results.
+- The latest recorded run before the v9/v4 archive-loader changes had 199 tests pass
+  and 83% aggregate `src/` line coverage. Most inference is mocked; rerun the suite to
+  verify the new archive-loading code. These results are not real-world accuracy or
+  cloud-deployment tests.
 
 ## Provenance and ELA
 
@@ -87,8 +86,9 @@ Useful code to open during the viva: `streamlit_app.py`,
    class, threshold, and limitation notice.
 4. Show the original and ELA separately; explain that ELA is an aid, not proof.
 5. Download the PDF summary, then clear the session and explain temporary-file cleanup.
-6. If the CASIA v3 checkpoint is available, run it as a separate task and explain why its
-   score is not comparable to the ViT score. Do not improvise a v3 accuracy claim.
+6. If the CASIA v4 checkpoint is available, run it as a separate task and explain why its
+   score is not comparable to the ViT score. Be ready to explain the v4 test metrics and
+   their low precision without presenting them as a guarantee for new images.
 
 For live modification practice, change a harmless UI message or a configuration value,
 explain the effect, and show the app response. Practice the edit in advance, but make the

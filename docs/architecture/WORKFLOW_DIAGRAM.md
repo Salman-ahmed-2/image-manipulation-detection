@@ -10,8 +10,8 @@ flowchart TD
     Validate -->|Yes| Save[Save to session-scoped temporary folder]
     Save --> Provenance[Inspect C2PA and EXIF/XMP clues]
     Provenance --> Select{Selected analysis}
-    Select -->|ViT| ViT[Run ArtiFact v7 ViT: real vs AI-generated]
-    Select -->|CNN| CNN[Run CASIA + IMD2020 v3 CNN: authentic vs manipulated]
+    Select -->|ViT| ViT[Run fine-tuned ViT v9: real vs AI-generated]
+    Select -->|CNN| CNN[Run CASIA + IMD2020 CNN v4: authentic vs manipulated]
     Select -->|Both| Both[Run both separate task classifiers]
     ViT --> ELA[Generate optional ELA visualization]
     CNN --> ELA
