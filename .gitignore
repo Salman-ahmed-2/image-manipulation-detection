@@ -72,6 +72,9 @@ data/raw/**
 *.gif
 *.webp
 
+# Keep screenshots embedded in the submitted project report.
+!docs/reports/assets/*.png
+
 
 # ------------------------------------------------------------
 # data/processed/  — resized/normalised images written by

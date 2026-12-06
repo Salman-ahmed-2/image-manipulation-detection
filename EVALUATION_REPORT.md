@@ -3,6 +3,10 @@
 **Project:** Image Analysis — AI Origin & Manipulation Detection System  
 **Date:** December 6, 2026
 
+> For the consolidated evaluation implementation, plot-derived CNN v3 metrics, and
+> evidence limitations, see
+> [`docs/reports/ML_EVALUATION_REPORT.md`](docs/reports/ML_EVALUATION_REPORT.md).
+
 ---
 
 ## 1. Executive Summary
@@ -10,7 +14,7 @@
 This report distinguishes the active Streamlit checkpoints from historical baselines. The ViT v7 has a saved held-out ArtiFact evaluation. The CASIA-only CNN and MobileNetV2 results below are historical baselines; they are not evaluation results for the active CASIA + IMD2020 CNN v3. The two active app classifiers address **different tasks**, and their scores must not be compared as if they measured the same outcome:
 
 1. **Active AI-Origin Classifier — Hugging Face ViT v7:** On **10,000** source-disjoint held-out ArtiFact images, accuracy is **74.35%** at the app threshold (`0.50`) and **74.99%** at the validation-selected threshold (`0.9844`), with `0.8182` ROC-AUC.
-2. **Active Manipulation Classifier — CASIA + IMD2020 CNN v3:** The checkpoint is supplied in `artifacts/datasets/casia_cnn_v3.zip`. This repository does not contain a held-out evaluation for this exact v3 checkpoint, so no v3 accuracy is reported here.
+2. **Active Manipulation Classifier — Custom CNN v3:** A saved confusion matrix reports 13,219 test examples. Metrics derived from its plotted counts are 82.18% accuracy, 82.31% precision, 81.77% recall, 82.04% F1, and 82.60% specificity; the ROC plot reports AUC `0.909`. The original v3 metrics JSON, operating threshold, test manifest, and exact checkpoint identity are not available in the repository, so these figures are plot-derived and have limited reproducibility.
 3. **Historical baselines:** The earlier CASIA-only CNN and MobileNetV2 test results are retained for context only; neither is the active v3 checkpoint.
 
 ---
@@ -37,7 +41,15 @@ precision, `84.16%` recall, `76.64%` F1, and confusion counts
 `3,227 / 1,773 / 792 / 4,208` (`TN / FP / FN / TP`). The `0.9844` threshold was selected
 on validation data; the test set was not used for threshold or checkpoint selection.
 
-### 2.2 Historical Manipulation Baselines — not the active CNN v3
+### 2.2 Active Manipulation Evaluation Evidence — Custom CNN v3
+
+The saved `cnn_v3_confusion_matrix.png` reports `TN / FP / FN / TP = 5,487 / 1,156 /
+1,199 / 5,377` (`n = 13,219`). The saved `cnn_v3_roc_curve.png` reports ROC-AUC `0.909`.
+The threshold used by the confusion matrix and the exact source/test split are not
+recoverable from these plots alone. See the consolidated ML evaluation report for
+derived metric calculations and caveats.
+
+### 2.3 Historical Manipulation Baselines — not the active CNN v3
 
 These numbers describe older checkpoints. The active CASIA + IMD2020 CNN v3 has not
 been evaluated in the results saved in this repository.
@@ -54,9 +66,10 @@ been evaluated in the results saved in this repository.
 
 The presentation contains version-matched ViT v7 visuals: a comparison of its app and
 validation-selected thresholds (slide 9), the app-threshold confusion matrix (slide 10),
-and the saved two-epoch training history (slide 13). No active CNN v3 evaluation plot is
-included because no held-out v3 metrics are available in this repository. Existing v8
-plots are not used to support the v7 values in this report.
+and the saved two-epoch training history (slide 13). Saved CNN v3 confusion-matrix and
+ROC plots are also present; unlike the ViT v7 metrics, their full-precision values,
+threshold, and test manifest are not present in a v3 JSON artifact. Existing v8 plots
+are not used to support the v7 values in this report.
 
 ---
 

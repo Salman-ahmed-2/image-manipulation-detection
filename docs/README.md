@@ -12,6 +12,8 @@ the **Start Here** section below.
 | Document | Why Read It |
 |---|---|
 | **[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)** | High-level description of the project: what it is, who it is for, and what it delivers. Read this first. |
+| **[reports/PROJECT_REPORT_2.md](reports/PROJECT_REPORT_2.md)** | Full Path A project report with methodology, pipeline diagram, measured results, limitations, and Streamlit screenshots. |
+| **[reports/ML_EVALUATION_REPORT.md](reports/ML_EVALUATION_REPORT.md)** | Consolidated ML evaluation implementation, metrics, saved plots, baselines, and evidence limitations. |
 | **[INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md)** | Step-by-step instructions for setting up the development environment on Linux, macOS, and Windows. |
 | **[VIVA_AND_DEMO_GUIDE.md](VIVA_AND_DEMO_GUIDE.md)** | Model explanations, metrics, demo steps, and questions to rehearse. |
 | **[testing/TEST_RUN_RESULTS.md](testing/TEST_RUN_RESULTS.md)** | Dated pytest and coverage evidence, including its limits. |
