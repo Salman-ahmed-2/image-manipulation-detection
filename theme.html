@@ -37,6 +37,35 @@
       }
     };
   </script>
+  <script>
+    function readStudioTheme() {
+      try {
+        return window.parent.localStorage.getItem('veritaslens-theme') || 'light';
+      } catch (error) {
+        return 'light';
+      }
+    }
+
+    function applyTheme(theme) {
+      const activeTheme = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-vl-theme', activeTheme);
+      try {
+        window.parent.document.documentElement.setAttribute('data-vl-theme', activeTheme);
+        window.parent.localStorage.setItem('veritaslens-theme', activeTheme);
+      } catch (error) {
+        // The embedded page still changes theme if the host blocks storage access.
+      }
+      const button = document.getElementById('themeToggleBtn');
+      if (button) {
+        const isDark = activeTheme === 'dark';
+        button.textContent = isDark ? '☀ Light' : '☾ Dark';
+        button.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+        button.setAttribute('aria-pressed', String(isDark));
+      }
+    }
+
+    applyTheme(readStudioTheme());
+  </script>
   <style>
     @property --p {
       syntax: '<number>';
@@ -397,6 +426,229 @@
       animation: pulseRing 2s infinite;
     }
 
+    @keyframes pulseRingDark {
+      0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+      75% { box-shadow: 0 0 0 9px rgba(255, 255, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+
+    html[data-vl-theme="dark"] {
+      color-scheme: dark;
+      --bg: #070708;
+      --sf: #0E0F12;
+      --tint: #16171C;
+      --pk: #FFFFFF;
+      --pk-deep: #E5E7EB;
+      --ink: #F4F4F6;
+      --ok: #34D399;
+      --ok-bg: rgba(52, 211, 153, 0.13);
+      --bad: #F87171;
+      --bad-bg: rgba(248, 113, 113, 0.14);
+      --mut: #9A9CA6;
+      --ln: #22242B;
+    }
+
+    html[data-vl-theme="dark"] *::selection {
+      background: #FFFFFF;
+      color: #070708;
+    }
+
+    html[data-vl-theme="dark"] body,
+    html[data-vl-theme="dark"] main,
+    html[data-vl-theme="dark"] .scene-section {
+      background-color: var(--bg);
+      color: var(--ink);
+    }
+
+    html[data-vl-theme="dark"] #cursorPill {
+      color: #070708;
+    }
+
+    html[data-vl-theme="dark"] #cursorPill.is-active {
+      background: rgba(255, 255, 255, 0.94);
+      color: #070708;
+      box-shadow: 0 14px 32px -8px rgba(255, 255, 255, 0.28);
+    }
+
+    html[data-vl-theme="dark"] #cursorGlow {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 66%);
+    }
+
+    html[data-vl-theme="dark"] .studio-card {
+      background: rgba(14, 15, 18, 0.88);
+      border-color: var(--ln);
+      box-shadow: 0 24px 56px -32px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    html[data-vl-theme="dark"] .studio-card-hover:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 30px 64px -28px rgba(0, 0, 0, 0.96), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    html[data-vl-theme="dark"] .viewfinder-frame::before {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    html[data-vl-theme="dark"] .vf-handle {
+      background: #070708;
+    }
+
+    html[data-vl-theme="dark"] .btn-pink {
+      background: #FFFFFF;
+      color: #070708;
+      box-shadow: 0 14px 30px -10px rgba(255, 255, 255, 0.22);
+    }
+
+    html[data-vl-theme="dark"] .btn-pink:hover {
+      background: #E5E7EB;
+      box-shadow: 0 18px 36px -10px rgba(255, 255, 255, 0.34);
+    }
+
+    html[data-vl-theme="dark"] .btn-pink::before {
+      background: linear-gradient(110deg, transparent 30%, rgba(7, 7, 8, 0.16) 50%, transparent 70%);
+    }
+
+    html[data-vl-theme="dark"] .confidence-ring::before {
+      background: var(--sf);
+      box-shadow: inset 0 8px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    html[data-vl-theme="dark"] .skeleton-box {
+      background: linear-gradient(90deg, #16171C 25%, #22242B 50%, #16171C 75%);
+      background-size: 200% 100%;
+    }
+
+    html[data-vl-theme="dark"] .scan-laser {
+      background: linear-gradient(90deg, transparent, #FFFFFF, #E5E7EB, #FFFFFF, transparent);
+      box-shadow: 0 0 18px 4px rgba(255, 255, 255, 0.45);
+    }
+
+    html[data-vl-theme="dark"] .marquee-track {
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.28);
+    }
+
+    html[data-vl-theme="dark"] .logo-prism {
+      background: conic-gradient(from 200deg, #FFFFFF, #9A9CA6, #22242B, #FFFFFF);
+    }
+
+    html[data-vl-theme="dark"] .pulse-dot {
+      animation: pulseRingDark 2s infinite;
+    }
+
+    html[data-vl-theme="dark"] [class*="bg-white"],
+    html[data-vl-theme="dark"] [class*="bg-[#FFF8FA]"],
+    html[data-vl-theme="dark"] [class*="bg-[#FFEFF4]"],
+    html[data-vl-theme="dark"] [class*="bg-[#E6F2EB]"],
+    html[data-vl-theme="dark"] [class*="bg-[#FBE3EC]"],
+    html[data-vl-theme="dark"] [class*="bg-[#23533D]"] {
+      background-color: var(--sf) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="bg-[#E8457C]"] {
+      background-color: #FFFFFF !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="bg-[#E8457C]"].text-white {
+      color: #070708 !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="bg-[#E8457C]/70"] {
+      background-color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="bg-[#2B1822]"] {
+      background-color: var(--tint) !important;
+      color: var(--ink) !important;
+    }
+
+    html[data-vl-theme="dark"] #sec-04 .scrub-bar[class*="bg-[#2B1822]"] {
+      background-color: #6B7280 !important;
+    }
+
+    html[data-vl-theme="dark"] #sec-04 .scrub-bar[class*="bg-[#2B1822]/75"] {
+      background-color: rgba(154, 156, 166, 0.65) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="from-[#F59BB9]"] {
+      background: linear-gradient(90deg, #9A9CA6, #FFFFFF) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="accent-[#E8457C]"] {
+      accent-color: #FFFFFF !important;
+    }
+
+    html[data-vl-theme="dark"] #xrayReticle {
+      border-color: #FFFFFF !important;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65), inset 0 0 32px rgba(255, 255, 255, 0.22) !important;
+    }
+
+    html[data-vl-theme="dark"] .ela-heatmap-scale {
+      background: linear-gradient(90deg, #070708 0%, #4B5563 40%, #9CA3AF 75%, #FFFFFF 100%) !important;
+    }
+
+    html[data-vl-theme="dark"] #sec-04 svg g[stroke="#F3D9E2"] {
+      stroke: var(--ln) !important;
+    }
+
+    html[data-vl-theme="dark"] #rocVitPath {
+      stroke: #FFFFFF !important;
+    }
+
+    html[data-vl-theme="dark"] #rocCnnPath {
+      stroke: #9A9CA6 !important;
+    }
+
+    html[data-vl-theme="dark"] #sec-04 svg circle[fill="#E8457C"],
+    html[data-vl-theme="dark"] #sec-04 svg text[fill="#E8457C"] {
+      fill: #FFFFFF !important;
+    }
+
+    html[data-vl-theme="dark"] #sec-04 svg circle[fill="#2B1822"],
+    html[data-vl-theme="dark"] #sec-04 svg text[fill="#2B1822"] {
+      fill: #9A9CA6 !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="text-[#2B1822]"],
+    html[data-vl-theme="dark"] [class*="text-[#E8457C]"],
+    html[data-vl-theme="dark"] [class*="text-[#23533D]"] {
+      color: var(--ink) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="text-[#7B6670]"] {
+      color: var(--mut) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="text-[#9E1C49]"] {
+      color: var(--bad) !important;
+    }
+
+    html[data-vl-theme="dark"] [class*="border-[#F3D9E2]"],
+    html[data-vl-theme="dark"] [class*="border-[#E8457C]"] {
+      border-color: var(--ln) !important;
+    }
+
+    html[data-vl-theme="dark"] .studio-grain {
+      background: radial-gradient(75% 65% at 50% 35%, transparent 0%, rgba(0, 0, 0, 0.35) 100%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+    }
+
+    #themeToggleBtn {
+      border: 1px solid var(--ln);
+      border-radius: 999px;
+      background: var(--sf);
+      color: var(--ink);
+      padding: 0.55rem 0.8rem;
+      font: 600 0.75rem Inter, sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    html[data-vl-theme="dark"] #themeToggleBtn {
+      background: #16171C;
+      border-color: #22242B;
+      color: #F4F4F6;
+    }
+
     /* Reduced Motion Accessibility */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -429,6 +681,7 @@
 
       <!-- Right Actions -->
       <div class="flex items-center gap-2 sm:gap-3">
+        <button id="themeToggleBtn" type="button" aria-label="Switch to dark theme" aria-pressed="false">☾ Dark</button>
         <span class="hidden lg:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#7B6670] bg-white/80 backdrop-blur-md border border-[#F3D9E2] px-3 py-1.5 rounded-full">
           <span class="w-1.5 h-1.5 rounded-full bg-[#23533D]"></span>
           Zero image storage
@@ -853,7 +1106,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <div class="flex items-center gap-2.5 font-mono text-[11px] text-[#7B6670]">
             <span>Uniform Compression</span>
-            <div class="w-32 h-2.5 rounded-full" style="background: linear-gradient(90deg, #2B1822 0%, #9E1C49 40%, #E8457C 75%, #FFF8FA 100%);"></div>
+            <div class="ela-heatmap-scale w-32 h-2.5 rounded-full" style="background: linear-gradient(90deg, #2B1822 0%, #9E1C49 40%, #E8457C 75%, #FFF8FA 100%);"></div>
             <span>High Quantization Residue</span>
           </div>
           <p class="text-xs text-[#7B6670] bg-[#FFEFF4] border border-[#F3D9E2] px-3.5 py-2 rounded-xl">
@@ -1131,10 +1384,15 @@
     resizeSilk();
     window.addEventListener('resize', resizeSilk);
 
-    const RIBBONS = [
+    const RIBBONS_LIGHT = [
       { y: 0.60, amp: 0.15, freq: 1.5, speed: 0.45, rgb: '232,69,124', strands: 18, spread: 0.012 },
       { y: 0.48, amp: 0.18, freq: 1.1, speed: 0.32, rgb: '158,28,73', strands: 14, spread: 0.015 },
       { y: 0.74, amp: 0.11, freq: 2.0, speed: 0.60, rgb: '245,155,185', strands: 16, spread: 0.010 }
+    ];
+    const RIBBONS_DARK = [
+      { y: 0.60, amp: 0.15, freq: 1.5, speed: 0.45, rgb: '255,255,255', strands: 18, spread: 0.012 },
+      { y: 0.48, amp: 0.18, freq: 1.1, speed: 0.32, rgb: '154,156,166', strands: 14, spread: 0.015 },
+      { y: 0.74, amp: 0.11, freq: 2.0, speed: 0.60, rgb: '229,231,235', strands: 16, spread: 0.010 }
     ];
 
     function renderSilkFrame(timestamp = 0) {
@@ -1147,8 +1405,10 @@
       if (!prefersReducedMotion) silkTime += 0.0075;
       silkCtx.clearRect(0, 0, silkW, silkH);
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const isDark = document.documentElement.getAttribute('data-vl-theme') === 'dark';
+      const ribbons = isDark ? RIBBONS_DARK : RIBBONS_LIGHT;
 
-      RIBBONS.forEach((r, idx) => {
+      ribbons.forEach((r, idx) => {
         for (let k = 0; k < r.strands; k++) {
           const phase = k * r.spread * 6;
           const alpha = 0.04 + 0.32 * (1 - Math.abs(k / r.strands - 0.5) * 2);
@@ -1543,16 +1803,16 @@
       const confPct = isFake ? primaryScore * 100 : (1 - primaryScore) * 100;
       const gauge = document.getElementById('confidenceGauge');
       gauge.style.setProperty('--p', confPct.toFixed(1));
-      gauge.style.setProperty('--ring-color', isFake ? '#9E1C49' : '#23533D');
+      gauge.style.setProperty('--ring-color', isFake ? 'var(--bad)' : 'var(--ok)');
       document.getElementById('confidenceNumber').textContent = `${confPct.toFixed(1)}%`;
 
       const subLbl = document.getElementById('confidenceSubLabel');
       subLbl.textContent = isFake ? 'Above decision threshold' : 'Within authentic range';
-      subLbl.style.color = isFake ? '#9E1C49' : '#23533D';
+      subLbl.style.color = isFake ? 'var(--bad)' : 'var(--ok)';
 
       const statusChip = document.getElementById('verdictStatusChip');
-      statusChip.style.backgroundColor = isFake ? '#FBE3EC' : '#E6F2EB';
-      statusChip.style.color = isFake ? '#9E1C49' : '#23533D';
+      statusChip.style.backgroundColor = isFake ? 'var(--bad-bg)' : 'var(--ok-bg)';
+      statusChip.style.color = isFake ? 'var(--bad)' : 'var(--ok)';
       statusChip.textContent = isFake ? (activeMode === 'cnn' ? '● MANIPULATED / TAMPERED' : '● AI-GENERATED / FAKE') : '✓ AUTHENTIC / REAL';
 
       document.getElementById('verdictLatencyChip').textContent = `Latency ${spec.latency + (95 - activeElaQ)} ms`;
@@ -1563,37 +1823,37 @@
 
       const vitPill = document.getElementById('vitScorePill');
       vitPill.textContent = `${vitFake ? 'AI' : 'Real'} · ${vitScore.toFixed(3)}`;
-      vitPill.style.backgroundColor = vitFake ? '#FBE3EC' : '#E6F2EB';
-      vitPill.style.color = vitFake ? '#9E1C49' : '#23533D';
+      vitPill.style.backgroundColor = vitFake ? 'var(--bad-bg)' : 'var(--ok-bg)';
+      vitPill.style.color = vitFake ? 'var(--bad)' : 'var(--ok)';
       document.getElementById('vitScoreBar').style.width = `${(vitScore * 100).toFixed(1)}%`;
 
       const cnnPill = document.getElementById('cnnScorePill');
       cnnPill.textContent = `${cnnFake ? 'Tampered' : 'Authentic'} · ${cnnScore.toFixed(3)}`;
-      cnnPill.style.backgroundColor = cnnFake ? '#FBE3EC' : '#E6F2EB';
-      cnnPill.style.color = cnnFake ? '#9E1C49' : '#23533D';
+      cnnPill.style.backgroundColor = cnnFake ? 'var(--bad-bg)' : 'var(--ok-bg)';
+      cnnPill.style.color = cnnFake ? 'var(--bad)' : 'var(--ok)';
       document.getElementById('cnnScoreBar').style.width = `${(cnnScore * 100).toFixed(1)}%`;
 
       const c2paPill = document.getElementById('c2paPill');
       if (customImageMeta) {
-        c2paPill.style.backgroundColor = '#FFEFF4';
-        c2paPill.style.color = '#2B1822';
+        c2paPill.style.backgroundColor = 'var(--tint)';
+        c2paPill.style.color = 'var(--ink)';
         c2paPill.textContent = 'Local File · Header Audited';
       } else if (spec.c2paSigned) {
-        c2paPill.style.backgroundColor = '#E6F2EB';
-        c2paPill.style.color = '#23533D';
+        c2paPill.style.backgroundColor = 'var(--ok-bg)';
+        c2paPill.style.color = 'var(--ok)';
         c2paPill.textContent = spec.c2paBadge;
       } else {
-        c2paPill.style.backgroundColor = '#FBE3EC';
-        c2paPill.style.color = '#9E1C49';
+        c2paPill.style.backgroundColor = 'var(--bad-bg)';
+        c2paPill.style.color = 'var(--bad)';
         c2paPill.textContent = spec.c2paBadge;
       }
 
       const provRows = customImageMeta ? customImageMeta.provenance : spec.provenance;
       document.getElementById('provenanceGrid').innerHTML = provRows.map(item => {
-        const bg = item.tone === 'ok' ? '#E6F2EB' : item.tone === 'bad' ? '#FBE3EC' : '#FFF8FA';
-        const fg = item.tone === 'ok' ? '#23533D' : item.tone === 'bad' ? '#9E1C49' : '#2B1822';
+        const bg = item.tone === 'ok' ? 'var(--ok-bg)' : item.tone === 'bad' ? 'var(--bad-bg)' : 'var(--sf)';
+        const fg = item.tone === 'ok' ? 'var(--ok)' : item.tone === 'bad' ? 'var(--bad)' : 'var(--ink)';
         return `
-          <div style="background:${bg};color:${fg}" class="p-3 rounded-xl border border-[#F3D9E2]">
+          <div style="background:${bg};color:${fg};border-color:var(--ln)" class="p-3 rounded-xl border">
             <div class="text-[10px] uppercase opacity-75">${item.label}</div>
             <div class="font-semibold mt-0.5">${item.val}</div>
           </div>
@@ -1734,6 +1994,10 @@
     });
 
     // Initial Render
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const nextTheme = document.documentElement.getAttribute('data-vl-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(nextTheme);
+    });
     window.addEventListener('load', () => {
       refreshWorkbench(false);
     });

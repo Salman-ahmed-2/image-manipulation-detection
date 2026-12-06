@@ -371,7 +371,7 @@ def _build_theme_payload(result: Dict[str, Any]) -> Dict[str, Any]:
 #   2. swaps the demo specimens for the real result when one exists,
 #   3. forwards theme.html uploads to the Streamlit uploader, and
 #   4. routes the PDF / Clear Session buttons to their real Streamlit twins.
-# theme.html workbench globals are reused where available; its current theme is light-only.
+# theme.html workbench globals are reused where available; the theme toggle updates both pages.
 _HYDRATE_JS = r"""
 <script>
 (function () {
@@ -459,10 +459,26 @@ _HYDRATE_JS = r"""
 
   /* ---- 1. theme bridge ------------------------------------------------ */
   function pushTheme(theme) {
-    if (parentDoc) parentDoc.documentElement.setAttribute('data-vl-theme', theme);
+    if (parentDoc) {
+      parentDoc.documentElement.setAttribute('data-vl-theme', theme);
+      try { parentDoc.defaultView.localStorage.setItem('veritaslens-theme', theme); }
+      catch (error) { /* The visible iframe theme still works without persistent storage. */ }
+    }
+    refreshPlaceholders();
   }
-  // The restored theme.html has no theme toggle API; keep Streamlit controls in sync.
-  pushTheme('light');
+  var savedTheme = 'light';
+  try {
+    savedTheme = parentDoc.defaultView.localStorage.getItem('veritaslens-theme') ||
+      parentDoc.documentElement.getAttribute('data-vl-theme') || 'light';
+  } catch (error) {
+    savedTheme = parentDoc.documentElement.getAttribute('data-vl-theme') || 'light';
+  }
+  var origApplyTheme = window.applyTheme;
+  window.applyTheme = function (theme) {
+    if (typeof origApplyTheme === 'function') origApplyTheme(theme);
+    pushTheme(theme);
+  };
+  window.applyTheme(savedTheme);
 
   /* ---- shared helpers ------------------------------------------------- */
   var showReal = !!DATA;
@@ -530,6 +546,7 @@ _HYDRATE_JS = r"""
   function paint(canvasId, im) {
     var c = $(canvasId);
     if (!c || !im || !im.complete || !im.naturalWidth) return;
+    delete c.dataset.placeholderText;
     c.width = im.naturalWidth;
     c.height = im.naturalHeight;
     c.getContext('2d').drawImage(im, 0, 0);
@@ -537,14 +554,22 @@ _HYDRATE_JS = r"""
   function placeholder(canvasId, text) {
     var c = $(canvasId);
     if (!c) return;
+    c.dataset.placeholderText = text;
     c.width = 720; c.height = 460;
     var ctx = c.getContext('2d');
-    ctx.fillStyle = '#2B1822';
+    var isDark = document.documentElement.getAttribute('data-vl-theme') === 'dark';
+    ctx.fillStyle = isDark ? '#0E0F12' : '#2B1822';
     ctx.fillRect(0, 0, 720, 460);
     ctx.fillStyle = '#9A9CA6';
     ctx.font = '600 18px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText(text, 360, 236);
+  }
+  function refreshPlaceholders() {
+    ['stageOriginalCanvas', 'compareOrigCanvas', 'stageElaCanvas', 'compareElaCanvas'].forEach(function (id) {
+      var c = $(id);
+      if (c && c.dataset.placeholderText) placeholder(id, c.dataset.placeholderText);
+    });
   }
   function renderProvenance(rows) {
     $('provenanceGrid').innerHTML = rows.map(function (r) {
