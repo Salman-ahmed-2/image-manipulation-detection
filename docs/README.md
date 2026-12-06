@@ -1,6 +1,9 @@
 # Documentation Index
 
-This directory contains all project documentation for the **Image Manipulation Detection System Using Deep Learning**. Documents are organised by topic. If you are new to the project, start with the **Start Here** section below.
+This directory contains project documentation for VeritasLens. The supported user-facing
+application is Streamlit (`streamlit_app.py`); older Flask-specific documents describe
+legacy routes and are not the app launch guide. If you are new to the project, start with
+the **Start Here** section below.
 
 ---
 
@@ -10,6 +13,8 @@ This directory contains all project documentation for the **Image Manipulation D
 |---|---|
 | **[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)** | High-level description of the project: what it is, who it is for, and what it delivers. Read this first. |
 | **[INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md)** | Step-by-step instructions for setting up the development environment on Linux, macOS, and Windows. |
+| **[VIVA_AND_DEMO_GUIDE.md](VIVA_AND_DEMO_GUIDE.md)** | Model explanations, metrics, demo steps, and questions to rehearse. |
+| **[testing/TEST_RUN_RESULTS.md](testing/TEST_RUN_RESULTS.md)** | Dated pytest and coverage evidence, including its limits. |
 | **[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)** | Coding standards, branch workflow, naming conventions, and contribution process for team members. |
 
 ---
@@ -27,7 +32,7 @@ This directory contains all project documentation for the **Image Manipulation D
 | [NON_FUNCTIONAL_REQUIREMENTS.md](NON_FUNCTIONAL_REQUIREMENTS.md) | Detailed specification for NFR-001 through NFR-010 (performance, security, usability, privacy). |
 | [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) | Full environment setup: Python 3.11, virtual environment, dependencies, model weights, and first run. |
 | [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) | System architecture narrative describing the layered design and component responsibilities. |
-| [API_DOCUMENTATION.md](API_DOCUMENTATION.md) | Complete Flask route reference with request/response schemas and example cURL calls. |
+| [API_DOCUMENTATION.md](API_DOCUMENTATION.md) | Legacy Flask route reference; it is not the Streamlit app interface. |
 | [ELA_DOCUMENTATION.md](ELA_DOCUMENTATION.md) | Theory and implementation of Error Level Analysis: how it works, what it reveals, and its limitations. |
 | [MODEL_DOCUMENTATION.md](MODEL_DOCUMENTATION.md) | Architecture diagrams and training details for the custom CNN and MobileNetV2 models. |
 | [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | Coding conventions, Git workflow, docstring standards, and test-writing guidelines for contributors. |
@@ -54,7 +59,7 @@ This directory contains all project documentation for the **Image Manipulation D
 
 | File | Description |
 |---|---|
-| [architecture/system_architecture.md](architecture/system_architecture.md) | Full system architecture diagram showing Flask, src layers, and ML pipeline. |
+| [architecture/SYSTEM_ARCHITECTURE.md](architecture/SYSTEM_ARCHITECTURE.md) | Current Streamlit runtime architecture and model flow. |
 | [architecture/component_diagram.md](architecture/component_diagram.md) | Component-level breakdown of the backend modules and their dependencies. |
 | [architecture/workflow_diagram.md](architecture/workflow_diagram.md) | Step-by-step workflow diagram from image upload to result display. |
 
@@ -82,9 +87,3 @@ Architecture Decision Records document *why* specific technical choices were mad
 | [progress/CHANGELOG.md](progress/CHANGELOG.md) | Version-by-version record of changes following Keep a Changelog conventions. |
 
 ---
-
-> [!TIP]
-> All documentation is written in GitHub Flavored Markdown. Mermaid diagram blocks in the architecture documents render natively on GitHub and in VS Code with the Mermaid extension.
-
-> [!NOTE]
-> Documents marked **[PROPOSED]** or **[PENDING DECISION]** contain content that has not yet been finalised by the team and should be reviewed before submission.

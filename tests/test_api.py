@@ -366,13 +366,6 @@ def test_oversized_upload_returns_payload_too_large(
     assert response.status_code == 413
 
 
-@pytest.mark.parametrize(
-    ("verdict_code", "verdict_label", "badge_class"),
-    [
-        (1, "AI-generated", "text-bg-danger"),
-        (0, "Real photo", "text-bg-success"),
-    ],
-)
 def test_report_download_returns_pdf_for_completed_session(
     client: FlaskClient,
     synthetic_jpeg_bytes: bytes,

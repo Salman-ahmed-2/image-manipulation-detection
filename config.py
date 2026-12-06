@@ -241,6 +241,16 @@ class Config:
     HUGGINGFACE_FINETUNED_MODEL_DIR: Path = (
         ARTIFACTS_DIR / "cifake" / "ai_vs_real_artifact_v7" / "huggingface_vit"
     )
+    # Kaggle Model Dataset configuration (hosts both ViT and CASIA CNN)
+    KAGGLE_MODELS_DATASET: Optional[str] = (
+        os.getenv("KAGGLE_MODELS_DATASET") or None
+    )
+    KAGGLE_USERNAME: Optional[str] = os.getenv("KAGGLE_USERNAME") or None
+    KAGGLE_KEY: Optional[str] = os.getenv("KAGGLE_KEY") or None
+    KAGGLE_VIT_SUBDIR: str = os.getenv("KAGGLE_VIT_SUBDIR", "huggingface_vit")
+    KAGGLE_CNN_FILENAME: str = os.getenv(
+        "KAGGLE_CNN_FILENAME", "casia_manipulation_cnn_v3.keras"
+    )
     CIFAKE_SUPPORTED_MODELS: tuple[str, ...] = (
         CIFAKE_MODEL_NAME,
         HUGGINGFACE_MODEL_NAME,

@@ -43,22 +43,34 @@ The supported user-facing application is **Streamlit** (`streamlit_app.py`). It 
 
 ### Streamlit Community Cloud model setup
 
-The fine-tuned v7 checkpoint is not included in Git. Before deploying, place it in a Hugging Face model repository and configure the Streamlit app secrets:
+The large model weights are not included in Git. The app can download both checkpoints
+from a Kaggle dataset at startup. Arrange the dataset files like this:
 
-1. Create a model repository on Hugging Face Hub.
-2. Upload `model.safetensors`, `config.json`, and `preprocessor_config.json` from
-   `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`.
-3. In Streamlit Community Cloud, set the repository's main file to `streamlit_app.py`, then add these values under **App settings → Secrets**:
+```text
+huggingface_vit/config.json
+huggingface_vit/preprocessor_config.json
+huggingface_vit/model.safetensors
+casia_manipulation_cnn_v3.keras
+```
+
+Create a Kaggle dataset containing those files. In Streamlit Community Cloud, set the
+repository's main file to `streamlit_app.py`, then add these values under **App settings
+→ Secrets**:
 
    ```toml
-   HUGGINGFACE_FINETUNED_MODEL_ID = "your-account/your-v7-model-repository"
-   HUGGINGFACE_FINETUNED_MODEL_REVISION = "main"
+   KAGGLE_MODELS_DATASET = "your-kaggle-username/veritaslens-models"
+   KAGGLE_USERNAME = "your-kaggle-username"
+   KAGGLE_KEY = "your-kaggle-api-key"
    ```
 
-   For a private Hub repository, also set `HF_TOKEN` to a read-access token. Keep
-   private tokens in Streamlit secrets; do not commit them.
+Keep Kaggle credentials in Streamlit secrets; never commit them. The defaults expect
+the ViT directory name `huggingface_vit` and the CNN filename shown above. Override
+`KAGGLE_VIT_SUBDIR` or `KAGGLE_CNN_FILENAME` only if your dataset uses different names.
+Alternatively, the ViT can be loaded from a Hugging Face model repository by setting
+`HUGGINGFACE_FINETUNED_MODEL_ID` and `HUGGINGFACE_FINETUNED_MODEL_REVISION`; the CNN
+still needs its local or Kaggle dataset checkpoint.
 
-The Streamlit app downloads the fine-tuned model and matching image processor from the configured Hub repository at startup. Without these secrets, local runs use `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/`, which must contain the weights and both configuration files. The base model in `HUGGINGFACE_MODEL_ID` is not a substitute for the fine-tuned checkpoint. Add the public app URL to this section after deployment; no deployment URL is recorded in this repository yet.
+Without remote model settings, local runs use `artifacts/cifake/ai_vs_real_artifact_v7/huggingface_vit/` and the CASIA v3 path listed below. Add the public app URL to this section after deployment; no deployment URL is recorded in this repository yet.
 
 ### Prerequisites
 
@@ -322,7 +334,7 @@ git push origin feature/integrate-mobilenet
 
 ### Shared Dataset Split Requirement
 
-All three team members **must use the same `data/splits/dataset_split.csv`** so that evaluation results are reproducible and comparable. The process:
+All four team members **must use the same `data/splits/dataset_split.csv`** so that evaluation results are reproducible and comparable. The process:
 
 1. Member 2 (Dataset Manager) generates the split using Notebook 1 and commits `dataset_split.csv` to `data/splits/` on `main`.
 2. All other members pull `main` before training or evaluation.
@@ -607,6 +619,8 @@ For full dataset details, access instructions, and license information, see **[d
 | [Non-Functional Requirements](docs/NON_FUNCTIONAL_REQUIREMENTS.md) | Performance, security, usability specs |
 | [Installation Guide](docs/INSTALLATION_GUIDE.md) | Step-by-step setup for all platforms |
 | [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | Architecture diagrams and component descriptions |
+| [Viva and Demo Guide](docs/VIVA_AND_DEMO_GUIDE.md) | Model walkthrough, metrics, demo sequence, and viva practice questions |
+| [Test Run Results](docs/testing/TEST_RUN_RESULTS.md) | Dated pytest and coverage evidence, plus testing limitations |
 | [API Documentation](docs/API_DOCUMENTATION.md) | Legacy Flask route reference; the supported user app is Streamlit |
 | [ELA Documentation](docs/ELA_DOCUMENTATION.md) | Error Level Analysis theory and implementation |
 | [Model Documentation](docs/MODEL_DOCUMENTATION.md) | CNN and MobileNetV2 architecture details |
@@ -616,7 +630,7 @@ For full dataset details, access instructions, and license information, see **[d
 | [Known Limitations](docs/KNOWN_LIMITATIONS.md) | Current limitations and disclaimers |
 | [Dataset Overview](docs/dataset/DATASET_OVERVIEW.md) | CASIA dataset details and access |
 | [Colab Training Guide](docs/colab/COLAB_GUIDE.md) | Step-by-step Google Colab training instructions |
-| [Collaboration Guide](docs/collaboration/COLLABORATION_GUIDE.md) | Three-person team workflow and Git conventions |
+| [Collaboration Guide](docs/collaboration/COLLABORATION_GUIDE.md) | Four-person team workflow and Git conventions |
 
 ---
 

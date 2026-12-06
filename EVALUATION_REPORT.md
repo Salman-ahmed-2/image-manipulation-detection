@@ -52,11 +52,11 @@ been evaluated in the results saved in this repository.
 
 ## 3. Visualizations
 
-The plot files currently present in `artifacts/plots/` use v8 filenames and are not
-presented as evidence for the v7 metrics above. Regenerate and include version-matched
-v7 plots before using this report as a final submission artifact.
-
-The report does not link the v8 plots as if they represented v7.
+The presentation contains version-matched ViT v7 visuals: a comparison of its app and
+validation-selected thresholds (slide 9), the app-threshold confusion matrix (slide 10),
+and the saved two-epoch training history (slide 13). No active CNN v3 evaluation plot is
+included because no held-out v3 metrics are available in this repository. Existing v8
+plots are not used to support the v7 values in this report.
 
 ---
 

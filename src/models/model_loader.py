@@ -67,6 +67,57 @@ class ModelLoader:
 
     _registry: Dict[str, Any] = {}
     _load_errors: Dict[str, str] = {}
+    _kaggle_dataset_dir: Optional[Path] = None
+
+    @classmethod
+    def _resolve_kaggle_dataset_dir(cls) -> Optional[Path]:
+        """Resolve or download the configured Kaggle models dataset directory.
+
+        Supports both Kaggle Notebook mounts (``/kaggle/input/<slug>``) and
+        remote downloads via ``kagglehub`` using ``KAGGLE_MODELS_DATASET``.
+
+        Returns:
+            Path to the dataset root directory, or ``None`` if not configured.
+
+        Raises:
+            RuntimeError: If ``kagglehub`` is missing or the download fails.
+        """
+        if not Config.KAGGLE_MODELS_DATASET:
+            return None
+
+        if cls._kaggle_dataset_dir is not None and cls._kaggle_dataset_dir.is_dir():
+            return cls._kaggle_dataset_dir
+
+        dataset_ref = Config.KAGGLE_MODELS_DATASET.strip()
+        slug = dataset_ref.split("/")[-1]
+        kaggle_input_dir = Path("/kaggle/input") / slug
+        if kaggle_input_dir.is_dir():
+            logger.info("Using mounted Kaggle dataset at %s.", kaggle_input_dir)
+            cls._kaggle_dataset_dir = kaggle_input_dir
+            return kaggle_input_dir
+
+        if Config.KAGGLE_USERNAME:
+            os.environ["KAGGLE_USERNAME"] = Config.KAGGLE_USERNAME
+        if Config.KAGGLE_KEY:
+            os.environ["KAGGLE_KEY"] = Config.KAGGLE_KEY
+
+        try:
+            import kagglehub  # type: ignore
+        except ImportError as exc:
+            raise RuntimeError(
+                "kagglehub is not installed; install it to download models from Kaggle."
+            ) from exc
+
+        try:
+            logger.info("Downloading Kaggle models dataset '%s'...", dataset_ref)
+            downloaded = Path(kagglehub.dataset_download(dataset_ref))
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                f"Failed to download Kaggle dataset '{dataset_ref}': {exc}"
+            ) from exc
+
+        cls._kaggle_dataset_dir = downloaded
+        return downloaded
 
     @classmethod
     def load_all_models(cls) -> None:
@@ -159,9 +210,26 @@ class ModelLoader:
         cls._load_errors.pop(name, None)
 
         if not path_obj.is_file():
+            try:
+                kaggle_dir = cls._resolve_kaggle_dataset_dir()
+            except RuntimeError as exc:
+                logger.error("%s", exc)
+                cls._load_errors[name] = str(exc)
+                return
+
+            if kaggle_dir is not None:
+                direct_candidate = kaggle_dir / Config.KAGGLE_CNN_FILENAME
+                if direct_candidate.is_file():
+                    path_obj = direct_candidate
+                else:
+                    matched = next(kaggle_dir.rglob(Config.KAGGLE_CNN_FILENAME), None)
+                    if matched is not None and matched.is_file():
+                        path_obj = matched
+
+        if not path_obj.is_file():
             message = (
                 f"CASIA manipulation CNN model file not found at '{path_obj}'. "
-                "Extract casia_manipulation_cnn_best.keras from the supplied model archive."
+                "Place the model locally or set KAGGLE_MODELS_DATASET."
             )
             logger.error(message)
             cls._load_errors[name] = message
@@ -230,10 +298,26 @@ class ModelLoader:
             else:
                 model_path = Path(Config.HUGGINGFACE_FINETUNED_MODEL_DIR)
                 if not model_path.is_dir():
+                    kaggle_dir = cls._resolve_kaggle_dataset_dir()
+                    if kaggle_dir is not None:
+                        subdir_candidate = kaggle_dir / Config.KAGGLE_VIT_SUBDIR
+                        if subdir_candidate.is_dir():
+                            model_path = subdir_candidate
+                        elif (kaggle_dir / "model.safetensors").is_file() or (
+                            kaggle_dir / "pytorch_model.bin"
+                        ).is_file():
+                            model_path = kaggle_dir
+                        else:
+                            weights_file = next(
+                                kaggle_dir.rglob("model.safetensors"), None
+                            )
+                            if weights_file is not None:
+                                model_path = weights_file.parent
+
+                if not model_path.is_dir():
                     raise FileNotFoundError(
-                        f"Fine-tuned Hugging Face model directory not found at "
-                        f"'{model_path}'. Restore the model files or configure "
-                        "HUGGINGFACE_FINETUNED_MODEL_ID for a Hugging Face Hub repository."
+                        f"Fine-tuned ViT model directory not found at '{model_path}'. "
+                        "Place the model files locally or set KAGGLE_MODELS_DATASET."
                     )
                 if not any(
                     (model_path / filename).is_file()
@@ -246,12 +330,11 @@ class ModelLoader:
                 ):
                     raise FileNotFoundError(
                         f"No model weights found in '{model_path}'. Include the "
-                        "fine-tuned model weights or configure "
-                        "HUGGINGFACE_FINETUNED_MODEL_ID for a Hugging Face Hub repository."
+                        "fine-tuned model weights or set KAGGLE_MODELS_DATASET."
                     )
                 model_source = str(model_path)
                 load_options = {"local_files_only": True}
-                logger.info("Loading fine-tuned Hugging Face model from %s...", model_path)
+                logger.info("Loading fine-tuned ViT model from %s...", model_path)
 
             processor = AutoImageProcessor.from_pretrained(
                 model_source,
