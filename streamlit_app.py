@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import html as html_lib
 import io
 import json
 from pathlib import Path
@@ -87,23 +86,6 @@ def initialize_app_resources(model_choice: str) -> bool:
     ModelLoader.load_selected_models((model_choice,))
     logger.info("Streamlit application resources initialized.")
     return True
-
-
-@st.cache_data(show_spinner=False)
-def load_evaluation_summaries() -> Dict[str, Any]:
-    """Load saved v8 and v3 evaluation JSONs if present.
-
-    Returns:
-        Dictionary containing ``vit_v8`` and ``cnn_v3`` metric dictionaries.
-    """
-    summaries: Dict[str, Any] = {}
-    for key, path in (
-        ("vit_v8", Config.ARTIFACTS_DIR / "checkpoints" / "vit_v8_metrics.json"),
-        ("cnn_v3", Config.ARTIFACTS_DIR / "checkpoints" / "cnn_v3_metrics.json"),
-    ):
-        if path.is_file():
-            summaries[key] = json.loads(path.read_text(encoding="utf-8"))
-    return summaries
 
 
 def run_analysis(
@@ -194,21 +176,13 @@ def _cached_preview_data_url(raw_bytes: bytes, ext: str) -> Optional[str]:
 def _inject_styles() -> None:
     """Inject ``styles.css``.
 
-    All colours come from CSS variables defined in the stylesheet. The active
-    theme is switched by the toggle inside the embedded ``theme.html``, which
-    sets ``data-vl-theme`` on the parent ``<html>`` element, so no Python-side
-    theme state or hard-coded colour overrides are needed.
+    The embedded theme uses this stylesheet for matching native Streamlit controls.
     """
     css_content = _load_styles_css()
     if css_content is None:
         logger.warning("styles.css not found; running with default styling.")
         return
     st.markdown(f"<style>{css_content}</style>", unsafe_allow_html=True)
-
-
-def _esc(value: Any) -> str:
-    """HTML-escape any value for safe interpolation into markup."""
-    return html_lib.escape("" if value is None else str(value), quote=True)
 
 
 def _short_session_id() -> str:
@@ -237,44 +211,6 @@ def _is_flagged(item: Dict[str, Any]) -> bool:
     return not any(word in label for word in ("real", "authentic", "verified"))
 
 
-def _render_live_model_status() -> None:
-    """Render live model readiness as theme-styled pills."""
-    pills = []
-    for key, label in (
-        (Config.HUGGINGFACE_MODEL_NAME, "ViT v8 (AI vs. Real)"),
-        (Config.MANIPULATION_MODEL_NAME, "CNN v3 (Manipulation)"),
-    ):
-        if ModelLoader.get_model(key) is not None:
-            state = "ok"
-            status = "ready"
-        elif ModelLoader.get_load_error(key):
-            state = "bad"
-            status = "unavailable"
-        else:
-            state = "pending"
-            status = "loads on first analysis"
-        pills.append(
-            f'<span class="vl-pill"><span class="vl-dot {state}"></span>'
-            f'{_esc(label)} · {status}</span>'
-        )
-    st.markdown(f'<div class="vl-pills">{"".join(pills)}</div>', unsafe_allow_html=True)
-
-
-def _render_studio_header() -> None:
-    """Render the section header that introduces the live inference studio."""
-    session_label = _esc(_short_session_id())
-    st.markdown(
-        '<div id="vl-studio" class="vl-section-head"><div>'
-        '<div class="vl-eyebrow">Live inference studio</div>'
-        '<h2 class="vl-section-title">Run the real models on <em>your</em> image.</h2>'
-        "</div>"
-        '<div class="vl-pills"><span class="vl-pill"><span class="vl-dot ok"></span>'
-        f"Session RAM: <strong>{session_label}</strong></span></div></div>",
-        unsafe_allow_html=True,
-    )
-    _render_live_model_status()
-
-
 def _clear_session_callback() -> None:
     """Clear the active upload session and reset stored analysis state."""
     existing_session = st.session_state.get("session_id")
@@ -293,7 +229,7 @@ def _select_model_callback(model_name: str) -> None:
 
 
 def _render_inline_controls() -> tuple[str, bool]:
-    """Render compact controls. The theme toggle lives in the theme.html nav.
+    """Render the backend controls used by the embedded theme bridge.
 
     Returns:
         Tuple of ``(selected_model, include_ela)``.
@@ -322,145 +258,6 @@ def _render_inline_controls() -> tuple[str, bool]:
         st.button("Clear Session", use_container_width=True, on_click=_clear_session_callback)
 
     return selected_model, include_ela
-
-
-def _render_score_bar(name: str, prob: Optional[float], label: str, flagged: bool) -> str:
-    """Build the HTML for one per-model score bar."""
-    tone = "bad" if flagged else "ok"
-    score = f"{prob:.4f}" if prob is not None else "N/A"
-    width = 0.0 if prob is None else max(0.0, min(1.0, prob)) * 100
-    return (
-        '<div class="vl-score"><div class="vl-score-head">'
-        f"<span>{_esc(name)}</span>"
-        f'<span class="vl-chip {tone}">{_esc(label)} · {score}</span></div>'
-        f'<div class="vl-bar {tone}"><span style="width:{width:.1f}%"></span></div></div>'
-    )
-
-
-def _render_results(result: Dict[str, Any]) -> None:
-    """Display classification verdict, metrics, provenance, ELA, and PDF download.
-
-    Args:
-        result: Result dictionary returned by ``run_analysis``.
-    """
-    verdict_label = str(result["verdict_label"])
-    verdict_code = int(result["verdict_code"])
-    task_name = str(result.get("task_name", "Classification"))
-    flagged = verdict_code != 0
-    tone = "bad" if flagged else "ok"
-
-    raw_prob = _as_float(result.get("raw_probability"))
-    confidence = _as_float(result.get("confidence"))
-    threshold = _as_float(result.get("classification_threshold"))
-    latency_ms = _as_float(result.get("latency_ms"))
-
-    ring_value = 100.0 if confidence is None else max(0.0, min(100.0, confidence))
-    ring_text = "Verified" if confidence is None else f"{confidence:.1f}%"
-    chip_text = f"{'●' if flagged else '✓'} {verdict_label.upper()}"
-    latency_text = "Latency n/a" if latency_ms is None else f"Latency {latency_ms:.0f} ms"
-
-    st.markdown(
-        '<div class="studio-card"><div class="vl-verdict">'
-        f'<div class="vl-ring {tone}" style="--p:{ring_value:.1f}"><div class="vl-ring-inner">'
-        f'<div class="vl-ring-label">Confidence</div><div class="vl-ring-num">{_esc(ring_text)}</div>'
-        "</div></div><div>"
-        f'<span class="vl-chip {tone}">{_esc(chip_text)}</span> '
-        f'<span class="vl-chip neutral">{_esc(latency_text)}</span>'
-        f'<div class="vl-verdict-title">{_esc(verdict_label)}</div>'
-        f'<div class="vl-verdict-meta">{_esc(task_name)} · {_esc(result.get("model_display_name"))} · '
-        f'source {_esc(result.get("classification_source"))}</div>'
-        "</div></div></div>",
-        unsafe_allow_html=True,
-    )
-
-    stats = (
-        ("Model Score", f"{raw_prob:.4f}" if raw_prob is not None else "N/A", "provenance" if raw_prob is None else "raw probability"),
-        ("Threshold", f"{threshold:.4f}" if threshold is not None else "N/A", "decision cut-off"),
-        ("Latency", f"{latency_ms:.1f} ms" if latency_ms is not None else "N/A", "end to end"),
-        ("Dimensions", _esc(result.get("image_dimensions")), _esc(result.get("input_colorspace"))),
-    )
-    st.markdown(
-        '<div class="vl-stat-grid">'
-        + "".join(
-            f'<div class="studio-card"><div class="vl-stat-label">{label}</div>'
-            f'<div class="vl-stat-val">{value}</div><div class="vl-stat-sub">{sub}</div></div>'
-            for label, value, sub in stats
-        )
-        + "</div>",
-        unsafe_allow_html=True,
-    )
-
-    individual = result.get("individual_predictions")
-    if individual:
-        st.markdown("#### Individual Model Breakdown")
-        b_col1, b_col2 = st.columns(2)
-        for col, key in ((b_col1, "vit"), (b_col2, "cnn")):
-            item = individual.get(key, {})
-            col.markdown(
-                '<div class="studio-card">'
-                + _render_score_bar(
-                    str(item.get("display_name", key.upper())),
-                    _as_float(item.get("raw_probability")),
-                    str(item.get("verdict_label", "Unknown")),
-                    _is_flagged(item),
-                )
-                + "</div>",
-                unsafe_allow_html=True,
-            )
-
-    ela_path = result.get("ela_image_path")
-    original_path = result.get("original_image_path")
-    if ela_path and Path(ela_path).exists():
-        img_col1, img_col2 = st.columns(2)
-        with img_col1:
-            st.image(original_path, caption="Uploaded Image", use_container_width=True)
-        with img_col2:
-            st.image(
-                ela_path,
-                caption=f"Error Level Analysis (Quality={Config.ELA_QUALITY})",
-                use_container_width=True,
-            )
-        st.markdown(
-            f'<div class="vl-note">{_esc(result.get("ela_disclaimer", Config.ELA_DISCLAIMER))}</div>',
-            unsafe_allow_html=True,
-        )
-    elif original_path and Path(original_path).exists():
-        st.image(original_path, caption="Uploaded Image", use_container_width=False)
-
-    metadata_assessment = result.get("metadata_assessment", {})
-    clues = metadata_assessment.get("metadata_clues", [])
-    with st.expander("Stage 1: Metadata & C2PA Provenance Details"):
-        st.write(
-            f"**C2PA Validation State:** "
-            f"`{metadata_assessment.get('c2pa_validation_state', 'unknown')}`"
-        )
-        st.write(
-            f"**Trusted AI Claim:** `{metadata_assessment.get('has_trusted_ai_claim', False)}`"
-        )
-        if clues:
-            st.write("**Metadata Clues:**")
-            for clue in clues:
-                st.markdown(f"- {clue}")
-        else:
-            st.write("No AI-generator metadata clues detected.")
-
-    disclaimer = result.get("disclaimer", "")
-    if disclaimer:
-        st.markdown(
-            f'<div class="vl-note"><strong>Investigative aid, not proof.</strong> {_esc(disclaimer)}</div>',
-            unsafe_allow_html=True,
-        )
-
-    pdf_bytes = result.get("pdf_bytes")
-    if pdf_bytes:
-        st.download_button(
-            label="Download PDF Summary Report",
-            data=pdf_bytes,
-            file_name=f"forensic_report_{result['session_id'][:8]}.pdf",
-            mime="application/pdf",
-            type="primary",
-            use_container_width=True,
-        )
 
 
 def _bytes_to_data_url(
@@ -964,6 +761,57 @@ _HYDRATE_JS = r"""
 
     refreshWorkbench(false);
 
+  var lastServerResult = '';
+  var lastServerError = '';
+  function syncServerResult() {
+    if (!parentDoc) return;
+    var resultNode = parentDoc.getElementById('vl-analysis-result-data');
+    if (resultNode) {
+      var resultJson = resultNode.textContent || '';
+      if (resultJson && resultJson !== lastServerResult) {
+        lastServerResult = resultJson;
+        try {
+          DATA = JSON.parse(resultJson);
+          showReal = true;
+          pendingPreview = null;
+          backendUploadReady = true;
+          activeMode = DATA.mode || activeMode;
+          imgOrig = loadImg(DATA.orig_url, function () { if (showReal) paintReal(); });
+          imgEla = loadImg(DATA.ela_url, function () { if (showReal) paintReal(); });
+          applyReal();
+        } catch (error) {
+          setUploadStatus('The analysis finished, but its result could not be displayed.');
+          showToast('Analysis finished, but the result could not be displayed.');
+          console.error('Could not apply analysis result:', error);
+        }
+      }
+    }
+
+    var errorNode = parentDoc.getElementById('vl-analysis-error-data');
+    if (errorNode) {
+      var errorJson = errorNode.textContent || '';
+      if (errorJson && errorJson !== lastServerError) {
+        lastServerError = errorJson;
+        try {
+          var message = JSON.parse(errorJson);
+          setUploadStatus(message);
+          showToast(message);
+        } catch (error) {
+          console.error('Could not read analysis error:', error);
+        }
+      }
+    }
+  }
+  if (parentDoc && window.MutationObserver) {
+    var resultObserver = new MutationObserver(syncServerResult);
+    resultObserver.observe(parentDoc.body, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+    syncServerResult();
+  }
+
   function leaveReal() {
     showReal = false;
     setEla(false);
@@ -1049,15 +897,19 @@ _HYDRATE_JS = r"""
   /* ---- 4. buttons that have a real Streamlit twin ----------------------- */
   function parentButton(label) {
     if (!parentDoc) return null;
-    var root = parentDoc.querySelector('.st-key-vl-hidden-controls');
-    var btns = (root || parentDoc).querySelectorAll('button, a[download]');
     var expected = String(label || '').replace(/\s+/g, ' ').trim();
+    var btns = parentDoc.querySelectorAll('button, a[download]');
     for (var i = 0; i < btns.length; i++) {
       var actual = (btns[i].innerText || btns[i].textContent || '')
         .replace(/\s+/g, ' ').trim();
-      if (actual === expected) return btns[i];
+      if (actual === expected || actual.indexOf(expected) !== -1) return btns[i];
     }
     return null;
+  }
+  function parentButtonByKey(key) {
+    if (!parentDoc) return null;
+    var wrapper = parentDoc.querySelector('.st-key-' + key);
+    return wrapper ? wrapper.querySelector('button') : null;
   }
   listen('downloadPdfSummaryBtn', 'click', function (e) {
     if (!(showReal && DATA && DATA.has_pdf)) return;
@@ -1070,13 +922,14 @@ _HYDRATE_JS = r"""
   }, true);
   listen('clearSessionBtn', 'click', function (e) {
     backendUploadReady = false;
-    if (showReal && DATA) {
-      var twin = parentButton('Clear Session');
-      if (twin) {
-        e.stopImmediatePropagation();
-        preserveScrollForRerun();
-        twin.click();
-      }
+    var twin = parentButton('Clear Session');
+    if (twin) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      preserveScrollForRerun();
+      twin.click();
+      setUploadStatus('Session cleared. Upload another image to begin.');
+      showToast('Session and temporary files cleared.');
     }
   }, true);
   listen('analyzeNewImageBtn', 'click', function (e) {
@@ -1110,12 +963,13 @@ _HYDRATE_JS = r"""
       return;
     }
     var modeButtonMap = {
-      both: 'Analyze: both_models',
-      vit: 'Analyze: huggingface_vit',
-      cnn: 'Analyze: casia_cnn'
+      both: ['Analyze: both_models', 'analyze_both_models'],
+      vit: ['Analyze: huggingface_vit', 'analyze_huggingface_vit'],
+      cnn: ['Analyze: casia_cnn', 'analyze_casia_cnn']
     };
-    var targetLabel = modeButtonMap[activeMode] || 'Analyze Image';
-    var twin = parentButton(targetLabel) || parentButton('Analyze Image');
+    var target = modeButtonMap[activeMode] || ['Analyze Image', 'analyze_selected'];
+    var twin = parentButtonByKey(target[1]) || parentButton(target[0]) ||
+      parentButtonByKey('analyze_selected') || parentButton('Analyze Image');
     if (!twin) {
       showToast('Analyzer is unavailable. Reload the page and try again.');
       return;
@@ -1183,74 +1037,11 @@ def _render_exact_theme_html(
     st.iframe(html_content, height=900)
 
 
-def _render_evaluation_tab() -> None:
-    """Render saved v8/v3 model metrics and plots."""
-    summaries = load_evaluation_summaries()
-    if summaries:
-        c1, c2 = st.columns(2)
-        if "vit_v8" in summaries:
-            m = summaries["vit_v8"]["metrics"]
-            c1.metric("ViT v8 Test Accuracy", f"{m['accuracy'] * 100:.2f}%", f"AUC {m['roc_auc']:.4f}")
-        if "cnn_v3" in summaries:
-            m = summaries["cnn_v3"]["metrics"]
-            c2.metric("CNN v3 Test Accuracy", f"{m['accuracy'] * 100:.2f}%", f"AUC {m['roc_auc']:.4f}")
-
-    shown_plot = False
-    for plot_name, caption in (
-        ("v8_vs_v3_comparison.png", "ViT v8 vs. CNN v3 Held-Out Comparison (n=13,219)"),
-        ("vit_v8_confusion_matrix.png", "ViT v8 Confusion Matrix"),
-        ("cnn_v3_confusion_matrix.png", "CNN v3 Confusion Matrix"),
-    ):
-        plot_path = Config.PLOTS_DIR / plot_name
-        if plot_path.is_file():
-            shown_plot = True
-            st.image(str(plot_path), caption=caption, use_container_width=True)
-
-    if not summaries and not shown_plot:
-        st.markdown(
-            '<div class="vl-note">No evaluation artifacts found. Add the metrics JSON files under '
-            "<code>artifacts/checkpoints</code> and the plots under the plots directory to see them here.</div>",
-            unsafe_allow_html=True,
-        )
-
-
-def _render_methodology_tab() -> None:
-    """Render pipeline methodology and forensic limitations."""
-    st.markdown('<div class="vl-eyebrow">Forensic screening pipeline</div>', unsafe_allow_html=True)
-    steps = (
-        ("01", "Upload Validation", "Extension, magic bytes, 16 MB cap, decompression-bomb guard."),
-        ("02", "C2PA & EXIF Filter", "Verifies Content Credentials and scans EXIF/XMP/PNG AI markers."),
-        ("03", "ML Inference", "Routes to ViT v8 (97.00%), CNN v3 (82.18%), or Both Models."),
-        ("04", "ELA & PDF Report", "Computes JPEG recompression residue and compiles PDF summary."),
-    )
-    for col, (num, title, desc) in zip(st.columns(4), steps):
-        col.markdown(
-            '<div class="studio-card">'
-            f'<div class="vl-step-num">{num}</div>'
-            f'<div class="vl-card-title">{_esc(title)}</div>'
-            f'<p class="vl-card-copy">{_esc(desc)}</p>'
-            "</div>",
-            unsafe_allow_html=True,
-        )
-    st.markdown(
-        f'<div class="vl-note"><strong>Limitations.</strong> {_esc(Config.ELA_DISCLAIMER)}</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def _render_marquee() -> None:
-    """Render the outlined privacy marquee that closes theme.html."""
-    text = "PRIVACY FIRST • NO IMAGE STORAGE • INVESTIGATIVE AID, NOT PROOF • C2PA + VIT-V8 + CNN-V3 • "
-    st.markdown(
-        f'<div class="vl-marquee-wrap" aria-hidden="true"><div class="vl-marquee">{text * 2}</div></div>',
-        unsafe_allow_html=True,
-    )
-
-
 def _run_analyze(uploaded_file: Any, selected_model: str, include_ela: bool) -> None:
     """Run the pipeline for the current upload and store the result."""
     session_id = st.session_state["session_id"]
     st.session_state["analysis_running"] = True
+    st.session_state.pop("analysis_result", None)
     try:
         if uploaded_file is None:
             raise ValidationError("Please upload a JPEG or PNG image before analyzing.")
@@ -1345,6 +1136,7 @@ def _render_interactive_surface() -> None:
 @st.fragment
 def _render_hidden_controls_fragment() -> None:
     """Handle Streamlit controls without replacing the theme during interaction."""
+    supported_models = list(Config.APP_SUPPORTED_MODELS)
     with st.container(key="vl-hidden-controls"):
         selected_model, include_ela = _render_inline_controls()
         uploaded_file = st.file_uploader(
@@ -1362,29 +1154,45 @@ def _render_hidden_controls_fragment() -> None:
                 args=(model_name,),
             ):
                 analyze_mode = model_name
-        if st.button("Analyze Image", type="primary", use_container_width=True):
+        if st.button(
+            "Analyze Image",
+            type="primary",
+            use_container_width=True,
+            key="analyze_selected",
+        ):
             analyze_mode = selected_model
 
         if analyze_mode is not None:
             selected_model = analyze_mode
 
+        if analyze_mode is not None:
+            _run_analyze(uploaded_file, selected_model, include_ela)
+
         stored_result = st.session_state.get("analysis_result")
-        if (
-            stored_result
-            and stored_result.get("model_choice") == selected_model
-            and stored_result.get("pdf_bytes")
-        ):
-            st.download_button(
-                label="Download PDF Summary Report",
-                data=stored_result["pdf_bytes"],
-                file_name=f"forensic_report_{str(stored_result.get('session_id', ''))[:8]}.pdf",
-                mime="application/pdf",
-                key=f"download_pdf_{stored_result.get('session_id', 'report')}",
+        if stored_result and stored_result.get("model_choice") == selected_model:
+            if stored_result.get("pdf_bytes"):
+                st.download_button(
+                    label="Download PDF Summary Report",
+                    data=stored_result["pdf_bytes"],
+                    file_name=f"forensic_report_{str(stored_result.get('session_id', ''))[:8]}.pdf",
+                    mime="application/pdf",
+                    key=f"download_pdf_{stored_result.get('session_id', 'report')}",
+                )
+            result_json = json.dumps(
+                _build_theme_payload(stored_result), separators=(",", ":")
+            ).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+            st.markdown(
+                f'<div id="vl-analysis-result-data">{result_json}</div>',
+                unsafe_allow_html=True,
             )
 
-    if analyze_mode is not None:
-        _run_analyze(uploaded_file, selected_model, include_ela)
-        st.rerun()
+        analysis_error = st.session_state.pop("analysis_error", "")
+        if analysis_error:
+            error_json = json.dumps(analysis_error).replace("<", "\\u003c")
+            st.markdown(
+                f'<div id="vl-analysis-error-data">{error_json}</div>',
+                unsafe_allow_html=True,
+            )
 
     if st.session_state.pop("theme_refresh_requested", False):
         st.rerun()
